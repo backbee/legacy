@@ -14,6 +14,7 @@ services:
         class: PhpCollection\Map
         calls:
             - [ set, [ json, '@serializer.json_serialization_visitor' ] ]
+
     serializer.deserialization_visitor_map:
         class: PhpCollection\Map
         calls:

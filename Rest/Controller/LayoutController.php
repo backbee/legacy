@@ -21,13 +21,10 @@
 
 namespace BackBee\Rest\Controller;
 
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\Validator\Constraints as Assert;
-
 use BackBee\Rest\Controller\Annotations as Rest;
 use BackBee\Site\Layout;
-use BackBee\Site\Site;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * @category    BackBee
@@ -51,11 +48,10 @@ class LayoutController extends AbstractRestController
     {
         $layout_states = $this->getApplication()->getEntityManager()
             ->getRepository('BackBee\Workflow\State')
-            ->getWorkflowStatesForLayout($layout)
-        ;
+            ->getWorkflowStatesForLayout($layout);
 
         $states = array(
-            'online'  => array(),
+            'online' => array(),
             'offline' => array(),
         );
 
@@ -63,12 +59,12 @@ class LayoutController extends AbstractRestController
             if (0 < $code = $state->getCode()) {
                 $states['online'][$code] = array(
                     'label' => $state->getLabel(),
-                    'code'  => '1_'.$code,
+                    'code' => '1_' . $code,
                 );
             } else {
                 $states['offline'][$code] = array(
                     'label' => $state->getLabel(),
-                    'code'  => '0_'.$code,
+                    'code' => '0_' . $code,
                 );
             }
         }
@@ -82,9 +78,13 @@ class LayoutController extends AbstractRestController
             $states['online']
         );
 
-        return $this->createJsonResponse(array_values($states), 200, array(
-            'Content-Range' => '0-'.(count($states) - 1).'/'.count($states),
-        ));
+        return $this->createJsonResponse(
+            array_values($states),
+            200,
+            array(
+                'Content-Range' => '0-' . (count($states) - 1) . '/' . count($states),
+            )
+        );
     }
 
     /**
@@ -99,25 +99,26 @@ class LayoutController extends AbstractRestController
             ->createQueryBuilder('l')
             ->select('l, st')
             ->orderBy('l._label', 'ASC')
-            ->leftJoin('l._states', 'st')
-        ;
+            ->leftJoin('l._states', 'st');
 
         if (null !== ($site = $request->attributes->get('site'))) {
             $qb->select('l, st, si')
                 ->innerJoin('l._site', 'si', 'WITH', 'si._uid = :site_uid')
-                ->setParameter('site_uid', $site->getUid())
-            ;
+                ->setParameter('site_uid', $site->getUid());
         } else {
             $qb->select('l, st')
-                ->andWhere('l._site IS NULL')
-            ;
+                ->andWhere('l._site IS NULL');
         }
 
         $layouts = $qb->getQuery()->getResult();
 
-        $response = $this->createJsonResponse(null, 200, array(
-            'Content-Range' => '0-'.(count($layouts) - 1).'/'.count($layouts),
-        ));
+        $response = $this->createJsonResponse(
+            null,
+            200,
+            array(
+                'Content-Range' => '0-' . (count($layouts) - 1) . '/' . count($layouts),
+            )
+        );
 
         $response->setContent($this->formatCollection($layouts));
 
@@ -134,85 +135,5 @@ class LayoutController extends AbstractRestController
         $response->setContent($this->formatItem($layout));
 
         return $response;
-    }
-
-    /**
-     * @api {get} /layout/:group/permissions Get permissions (ACL)
-     * @apiName getPermissionsAction
-     * @apiGroup Layout
-     * @apiVersion 0.2.0
-     *
-     * @apiPermission ROLE_API_USER
-     *
-     * @apiError NoAccessRight Invalid authentication information.
-     * @apiError SiteNotFound No <strong>BackBee\\Site\\Site</strong> exists with uid <code>site_uid</code>.
-     * @apiError GroupNotFound No <strong>BackBee\\Security\\Group</strong> exists with uid <code>group</code>
-     *
-     * @apiHeader {String} X-API-KEY User's public key.
-     * @apiHeader {String} X-API-SIGNATURE Api signature generated for the request.
-     *
-     * @apiParam {Number} group Group id.
-     * @apiParam {Number} site_uid Site uid.
-     *
-     * @apiSuccess {String} uid Id of layout.
-     * @apiSuccess {String} label Label of layout.
-     * @apiSuccess {String} class Classname of layout.
-     * @apiSuccess {Array} rights Contains rights for the current group.
-     *
-     * @apiSuccessExample Success-Response:
-     * HTTP/1.1 200 OK
-     * {
-     *      "uid": "e2c62ba6eddbb9ce14b589c0b46fd43d",
-     *      "label": "Article",
-     *      "class": "BackBee\\Site\\Layout",
-     *      "rights": {
-     *          "total": 15,
-     *          "view": 1,
-     *          "create": 1,
-     *          "edit": 1,
-     *          "delete": 1,
-     *          "commit": 0,
-     *          "publish": 0
-     *      }
-     * }
-     */
-
-    /**
-     * Get permissions (ACL)
-     *
-     * @Rest\ParamConverter(name="site", id_name="site_uid", id_source="query", class="BackBee\Site\Site")
-     * @Rest\ParamConverter(name="group", id_name = "group", class="BackBee\Security\Group")
-     *
-     * @Rest\Security("is_fully_authenticated() & has_role('ROLE_API_USER')")
-     *
-     * @param Request $request
-     * @return JsonResponse
-     */
-    public function getPermissionsAction(Request $request)
-    {
-        $group = $request->attributes->get('group');
-        $site = $request->query->get('site_uid');
-        $aclManager = $this->getContainer()->get('security.acl_manager');
-
-        $parentClass = 'BackBee\Site\Layout';
-
-        $data['parent'] = [
-            'class' => $parentClass,
-            'rights' => $aclManager->getPermissions($parentClass, $group)
-        ];
-
-        $params = ($site instanceof Site) ? array('_site' => $site) : [];
-        $objects = $this->getEntityManager()->getRepository($parentClass)->findBy($params, ['_label' => 'ASC']);
-
-        foreach ($objects as $object){
-
-            $data['objects'][] = [
-                'uid' => $object->getUid(),
-                'label' => $object->getLabel(),
-                'rights' => $aclManager->getPermissions($object, $group)
-            ];
-        }
-
-        return $this->createJsonResponse($data, 200);
     }
 }

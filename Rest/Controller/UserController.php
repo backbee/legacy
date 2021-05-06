@@ -21,16 +21,6 @@
 
 namespace BackBee\Rest\Controller;
 
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
-use Symfony\Component\Security\Acl\Domain\ObjectIdentity;
-use Symfony\Component\Security\Core\Exception\InsufficientAuthenticationException;
-use Symfony\Component\Validator\Constraints as Assert;
-use Symfony\Component\Validator\Validation;
-
 use BackBee\Event\Event;
 use BackBee\Rest\Controller\Annotations as Rest;
 use BackBee\Rest\Exception\ValidationException;
@@ -40,6 +30,14 @@ use BackBee\Rest\Patcher\OperationSyntaxValidator;
 use BackBee\Rest\Patcher\RightManager;
 use BackBee\Security\Token\BBUserToken;
 use BackBee\Security\User;
+use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\Security\Core\Exception\InsufficientAuthenticationException;
+use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Validation;
 
 /**
  * User Controller.
@@ -69,10 +67,6 @@ class UserController extends AbstractRestController
             throw new InsufficientAuthenticationException('You must be authenticated to access');
         }
 
-        if (!$this->isGranted('VIEW', new ObjectIdentity('class', get_class($this->getUser())))) {
-            throw new InsufficientAuthenticationException(sprintf('You are not authorized to view users'));
-        }
-
         $group = $request->query->get('groups', null);
 
         if ($group !== null) {
@@ -80,8 +74,8 @@ class UserController extends AbstractRestController
             $users = $group->getUsers();
         } elseif (count($request->query->all()) !== 0) {
             $users = $this->getEntityManager()
-                        ->getRepository(get_class($this->getUser()))
-                        ->getCollection($request->query->all());
+                ->getRepository(get_class($this->getUser()))
+                ->getCollection($request->query->all());
         } else {
             $users = $this->getEntityManager()->getRepository(get_class($this->getUser()))->findAll();
         }
@@ -121,7 +115,9 @@ class UserController extends AbstractRestController
         }
 
         if (!$this->isGranted('VIEW', $user)) {
-            throw new InsufficientAuthenticationException(sprintf('You are not authorized to view user with id %s', $id));
+            throw new InsufficientAuthenticationException(
+                sprintf('You are not authorized to view user with id %s', $id)
+            );
         }
 
         return new Response($this->formatItem($user), 200, ['Content-Type' => 'application/json']);
@@ -149,7 +145,9 @@ class UserController extends AbstractRestController
         }
 
         if (!$this->isGranted('DELETE', $user)) {
-            throw new InsufficientAuthenticationException(sprintf('You are not authorized to delete user with id %s', $id));
+            throw new InsufficientAuthenticationException(
+                sprintf('You are not authorized to delete user with id %s', $id)
+            );
         }
 
         $this->getEntityManager()->remove($user);
@@ -165,11 +163,10 @@ class UserController extends AbstractRestController
         $token->setUser($request->request->get('username'));
         $token->setCreated($created);
         $token->setNonce(md5(uniqid('', true)));
-        $token->setDigest(md5($token->getNonce().$created.md5($password)));
+        $token->setDigest(md5($token->getNonce() . $created . md5($password)));
 
         $tokenAuthenticated = $this->getApplication()->getSecurityContext()->getAuthenticationManager()
-            ->authenticate($token)
-        ;
+            ->authenticate($token);
 
         $this->getApplication()->getSecurityContext()->setToken($tokenAuthenticated);
     }
@@ -201,7 +198,9 @@ class UserController extends AbstractRestController
         }
 
         if (!$this->isGranted('EDIT', $user)) {
-            throw new InsufficientAuthenticationException(sprintf('You are not authorized to view user with id %s', $id));
+            throw new InsufficientAuthenticationException(
+                sprintf('You are not authorized to view user with id %s', $id)
+            );
         }
 
         $user = $this->deserializeEntity($request->request->all(), $user);
@@ -242,19 +241,17 @@ class UserController extends AbstractRestController
         }
 
         $userExists = $this->getApplication()
-                           ->getEntityManager()
-                           ->getRepository(get_class($this->getUser()))
-                           ->findBy(array('_login' => $request->request->get('login')));
+            ->getEntityManager()
+            ->getRepository(get_class($this->getUser()))
+            ->findBy(array('_login' => $request->request->get('login')));
 
         if ($userExists) {
-            throw new ConflictHttpException(sprintf('User with that login already exists: %s', $request->request->get('login')));
+            throw new ConflictHttpException(
+                sprintf('User with that login already exists: %s', $request->request->get('login'))
+            );
         }
 
         $user = new User();
-
-        if (!$this->isGranted('CREATE', new ObjectIdentity('class', get_class($user)))) {
-            throw new InsufficientAuthenticationException(sprintf('You are not authorized to create users'));
-        }
 
         $user = $this->deserializeEntity($request->request->all(), $user);
         // handle the password
@@ -263,11 +260,13 @@ class UserController extends AbstractRestController
         } elseif ($request->request->has('generate_password') && true === $request->request->get('generate_password')) {
             $password = substr(hash('sha512', rand()), 0, 6);
         } else {
-            return new JsonResponse([
-                'errors' => [
-                    'password' => ['Password not provided.'],
-                ],
-            ], 400);
+            return new JsonResponse(
+                [
+                    'errors' => [
+                        'password' => ['Password not provided.'],
+                    ],
+                ], 400
+            );
         }
 
         $user->setRawPassword($password);
@@ -305,7 +304,7 @@ class UserController extends AbstractRestController
         try {
             (new OperationSyntaxValidator())->validate($operations);
         } catch (InvalidOperationSyntaxException $e) {
-            throw new BadRequestHttpException('operation invalid syntax: '.$e->getMessage());
+            throw new BadRequestHttpException('operation invalid syntax: ' . $e->getMessage());
         }
 
         $entity_patcher = new EntityPatcher(new RightManager($this->getSerializer()->getMetadataFactory()));
@@ -335,6 +334,7 @@ class UserController extends AbstractRestController
         foreach ($operations as $key => $operation) {
             $op[substr($operation['path'], 1)] = $operation['value'];
         }
+
         return $op;
     }
 
@@ -343,12 +343,14 @@ class UserController extends AbstractRestController
         $user = $this->getEntityManager()->find(get_class($this->getUser()), $id);
 
         if (!$this->isGranted('EDIT', $user)) {
-            throw new InsufficientAuthenticationException(sprintf('You are not authorized to edit user with id %s', $id));
+            throw new InsufficientAuthenticationException(
+                sprintf('You are not authorized to edit user with id %s', $id)
+            );
         }
 
         $operation = reset($operations);
 
-        $user->setActivated((boolean) $operation['value']);
+        $user->setActivated((boolean)$operation['value']);
         $this->getEntityManager()->persist($user);
         $this->getEntityManager()->flush($user);
 
@@ -360,7 +362,9 @@ class UserController extends AbstractRestController
         $user = $this->getEntityManager()->find(get_class($this->getUser()), $id);
 
         if (!$this->isGranted('EDIT', $user)) {
-            throw new InsufficientAuthenticationException(sprintf('You are not authorized to edit user with id %s', $id));
+            throw new InsufficientAuthenticationException(
+                sprintf('You are not authorized to edit user with id %s', $id)
+            );
         }
 
         $operations = $this->flattenPatchRequest($operations);
@@ -371,8 +375,10 @@ class UserController extends AbstractRestController
 
                 if ($value == 'added') {
                     $group->addUser($user);
-                } else if ($value == 'removed') {
-                    $group->removeUser($user);
+                } else {
+                    if ($value == 'removed') {
+                        $group->removeUser($user);
+                    }
                 }
 
                 $this->getEntityManager()->persist($group);
@@ -433,19 +439,23 @@ class UserController extends AbstractRestController
         }
 
         if ($operations['password'] !== $operations['confirm_password']) {
-            return new JsonResponse([
-                'errors' => [
-                    'password' => ['Password and confirm password are differents.'],
-                ],
-            ], 400);
+            return new JsonResponse(
+                [
+                    'errors' => [
+                        'password' => ['Password and confirm password are differents.'],
+                    ],
+                ], 400
+            );
         }
         $password = trim($operations['password']);
         if (strlen($password) < 5) {
-            return new JsonResponse([
-                'errors' => [
-                    'password' => ['Password to short.'],
-                ],
-            ], 400);
+            return new JsonResponse(
+                [
+                    'errors' => [
+                        'password' => ['Password to short.'],
+                    ],
+                ], 400
+            );
         }
 
         $encoderFactory = $this->getContainer()->get('security.context')->getEncoderFactory();

@@ -24,10 +24,6 @@ namespace BackBee\Security;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as Serializer;
-use Symfony\Component\Security\Acl\Model\DomainObjectInterface;
-
-use BackBee\Security\Acl\Domain\AbstractObjectIdentifiable;
-
 
 /**
  * @category    BackBee
@@ -39,7 +35,7 @@ use BackBee\Security\Acl\Domain\AbstractObjectIdentifiable;
  *
  * @Serializer\ExclusionPolicy("all")
  */
-class Group extends AbstractObjectIdentifiable implements DomainObjectInterface
+class Group
 {
     /**
      * Unique identifier of the group.
@@ -285,13 +281,5 @@ class Group extends AbstractObjectIdentifiable implements DomainObjectInterface
         }
 
         return $this->_site->getUid();
-    }
-
-    /**
-     * @inheritDoc
-     */
-    public function getObjectIdentifier()
-    {
-        return $this->getId();
     }
 }

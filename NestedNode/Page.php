@@ -24,14 +24,12 @@ namespace BackBee\NestedNode;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as Serializer;
-use Symfony\Component\Security\Acl\Model\DomainObjectInterface;
 use BackBee\ClassContent\AbstractClassContent;
 use BackBee\ClassContent\ContentSet;
 use BackBee\Exception\InvalidArgumentException;
 use BackBee\Installer\Annotation as BB;
 use BackBee\MetaData\MetaDataBag;
 use BackBee\Renderer\RenderableInterface;
-use BackBee\Security\Acl\Domain\AbstractObjectIdentifiable;
 use BackBee\Site\Layout;
 use BackBee\Site\Site;
 use BackBee\Util\Numeric;
@@ -68,7 +66,7 @@ use BackBee\Workflow\State;
  *
  * @Serializer\ExclusionPolicy("all")
  */
-class Page extends AbstractObjectIdentifiable implements RenderableInterface, DomainObjectInterface
+class Page implements RenderableInterface
 {
     public const SOURCE_TYPE = 'page';
 

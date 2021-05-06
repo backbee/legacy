@@ -21,11 +21,9 @@
 
 namespace BackBee\Bundle;
 
-use Symfony\Component\Security\Core\Util\ClassUtils;
 use BackBee\ApplicationInterface;
 use BackBee\Bundle\Event\BundleStartEvent;
 use BackBee\Routing\RouteCollection;
-use BackBee\Security\Acl\Domain\ObjectIdentifiableInterface;
 
 /**
  * Abstract class for BackBee's bundle.
@@ -40,7 +38,7 @@ abstract class AbstractBundle implements BundleInterface
     /**
      * Application this bundle belongs to.
      *
-     * @var BackBee\ApplicationInterface
+     * @var \BackBee\ApplicationInterface
      */
     private $application;
 
@@ -122,7 +120,7 @@ abstract class AbstractBundle implements BundleInterface
      */
     public function getResourcesDirectory()
     {
-        return $this->baseDir.DIRECTORY_SEPARATOR.'Resources';
+        return $this->baseDir . DIRECTORY_SEPARATOR . 'Resources';
     }
 
     /**
@@ -162,11 +160,13 @@ abstract class AbstractBundle implements BundleInterface
      */
     public function getConfigServiceId()
     {
-        return strtolower(str_replace(
-            '%bundle_service_id%',
-            str_replace('%bundle_name%', $this->id, BundleInterface::BUNDLE_SERVICE_ID_PATTERN),
-            BundleInterface::CONFIG_SERVICE_ID_PATTERN
-        ));
+        return strtolower(
+            str_replace(
+                '%bundle_service_id%',
+                str_replace('%bundle_name%', $this->id, BundleInterface::BUNDLE_SERVICE_ID_PATTERN),
+                BundleInterface::CONFIG_SERVICE_ID_PATTERN
+            )
+        );
     }
 
     /**
@@ -176,9 +176,9 @@ abstract class AbstractBundle implements BundleInterface
      */
     public function getConfigDirectory()
     {
-        $directory = $this->baseDir.DIRECTORY_SEPARATOR.BundleInterface::CONFIG_DIRECTORY_NAME;
+        $directory = $this->baseDir . DIRECTORY_SEPARATOR . BundleInterface::CONFIG_DIRECTORY_NAME;
         if (false === is_dir($directory)) {
-            $directory = $this->baseDir.DIRECTORY_SEPARATOR.BundleInterface::OLD_CONFIG_DIRECTORY_NAME;
+            $directory = $this->baseDir . DIRECTORY_SEPARATOR . BundleInterface::OLD_CONFIG_DIRECTORY_NAME;
         }
 
         return $directory;
@@ -191,8 +191,7 @@ abstract class AbstractBundle implements BundleInterface
     {
         return null !== $this->getProperty('config_per_site')
             ? $this->getProperty('config_per_site')
-            : BundleInterface::DEFAULT_CONFIG_PER_SITE_VALUE
-        ;
+            : BundleInterface::DEFAULT_CONFIG_PER_SITE_VALUE;
     }
 
     /**
@@ -252,7 +251,7 @@ abstract class AbstractBundle implements BundleInterface
     public function setEnable($enable)
     {
         $properties = $this->getProperty();
-        $properties['enable'] = (boolean) $enable;
+        $properties['enable'] = (boolean)$enable;
         $this->getConfig()->setSection('bundle', $properties, true);
 
         return $this;
@@ -268,7 +267,7 @@ abstract class AbstractBundle implements BundleInterface
     public function setCategory($category)
     {
         $properties = $this->getProperty();
-        $properties['category'] = (array) $category;
+        $properties['category'] = (array)$category;
         $this->getConfig()->setSection('bundle', $properties, true);
 
         return $this;
@@ -284,7 +283,7 @@ abstract class AbstractBundle implements BundleInterface
     public function setConfigPerSite($v)
     {
         $properties = $this->getProperty();
-        $properties['config_per_site'] = (boolean) $v;
+        $properties['config_per_site'] = (boolean)$v;
         $this->getConfig()->setSection('bundle', $properties, true);
 
         return $this;
@@ -318,60 +317,23 @@ abstract class AbstractBundle implements BundleInterface
 
         if (false === property_exists($obj, 'thumbnail')) {
             $obj->thumbnail = $this->getApplication()->getContainer()->get('routing')
-                ->getUri('img/extnd-x/picto-extnd.png', null, null, RouteCollection::RESOURCE_URL)
-            ;
+                ->getUri('img/extnd-x/picto-extnd.png', null, null, RouteCollection::RESOURCE_URL);
         }
 
         if (false !== property_exists($obj, 'admin_entry_point')) {
             $entrieDefinition = explode('.', $obj->admin_entry_point);
             $controller = $entrieDefinition[0];
             $action = isset($entrieDefinition[1]) ? $entrieDefinition[1] : 'index';
-            $obj->admin_entry_point = (new BundleControllerResolver($this->application))->resolveBaseAdminUrl($obj->id, $controller, $action);
+            $obj->admin_entry_point = (new BundleControllerResolver($this->application))->resolveBaseAdminUrl(
+                $obj->id,
+                $controller,
+                $action
+            );
         }
 
         $obj->exposed_actions = $this->getExposedActionsMapping();
 
         return $obj;
-    }
-
-    /**
-     * @codeCoverageIgnore
-     *
-     * @see Symfony\Component\Security\Acl\Model\DomainObjectInterface::getObjectIdentifier
-     */
-    public function getObjectIdentifier()
-    {
-        return $this->getType().'('.$this->getIdentifier().')';
-    }
-
-    /**
-     * @codeCoverageIgnore
-     *
-     * @see BackBee\Security\Acl\Domain\IObjectIdentifiable::getIdentifier
-     */
-    public function getIdentifier()
-    {
-        return $this->getId();
-    }
-
-    /**
-     * @codeCoverageIgnore
-     *
-     * @see BackBee\Security\Acl\Domain\IObjectIdentifiable::getType
-     */
-    public function getType()
-    {
-        return ClassUtils::getRealClass($this);
-    }
-
-    /**
-     * @codeCoverageIgnore
-     *
-     * @see BackBee\Security\Acl\Domain\IObjectIdentifiable::equals
-     */
-    public function equals(ObjectIdentifiableInterface $identity)
-    {
-        return ($this->getType() === $identity->getType() && $this->getIdentifier() === $identity->getIdentifier());
     }
 
     /**
@@ -394,12 +356,11 @@ abstract class AbstractBundle implements BundleInterface
      */
     public function getExposedActionCallback($controllerName, $actionName)
     {
-        $uniqueName = $controllerName.'_'.$actionName;
+        $uniqueName = $controllerName . '_' . $actionName;
 
         return array_key_exists($uniqueName, $this->exposedActionsCallbacks)
             ? $this->exposedActionsCallbacks[$uniqueName]
-            : null
-        ;
+            : null;
     }
 
     /**
@@ -409,10 +370,10 @@ abstract class AbstractBundle implements BundleInterface
     {
         if (true === $this->isEnabled()) {
             $container = $this->getApplication()->getContainer();
-            foreach ((array) $this->getProperty('exposed_actions') as $controllerId => $actions) {
+            foreach ((array)$this->getProperty('exposed_actions') as $controllerId => $actions) {
                 if (false === $container->has($controllerId)) {
                     throw new \InvalidArgumentException(
-                        "Exposed controller with id `$controllerId` not found for ".$this->getId()
+                        "Exposed controller with id `$controllerId` not found for " . $this->getId()
                     );
                 }
 
@@ -444,7 +405,7 @@ abstract class AbstractBundle implements BundleInterface
         foreach ($actions as $action) {
             if (method_exists($controller, $action)) {
                 $actionId = str_replace('action', '', strtolower($action));
-                $uniqueName = $controllerId.'_'.$actionId;
+                $uniqueName = $controllerId . '_' . $actionId;
 
                 $this->exposedActionsCallbacks[$uniqueName] = array($controller, $action);
                 $this->exposedActions[$controllerId]['actions'][] = $actionId;

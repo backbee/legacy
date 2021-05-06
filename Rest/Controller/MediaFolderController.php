@@ -21,15 +21,6 @@
 
 namespace BackBee\Rest\Controller;
 
-use Doctrine\ORM\Tools\Pagination\Paginator;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
-use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use Symfony\Component\Validator\Constraints as Assert;
-
 use BackBee\Exception\InvalidArgumentException;
 use BackBee\NestedNode\MediaFolder;
 use BackBee\Rest\Controller\Annotations as Rest;
@@ -39,6 +30,13 @@ use BackBee\Rest\Patcher\Exception\UnauthorizedPatchOperationException;
 use BackBee\Rest\Patcher\OperationSyntaxValidator;
 use BackBee\Rest\Patcher\RightManager;
 use BackBee\Util\StringUtils;
+use Doctrine\ORM\Tools\Pagination\Paginator;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Description of MediaFolderController
@@ -64,14 +62,17 @@ class MediaFolderController extends AbstractRestController
     {
         $mediaFolders = [];
 
-        $results = $this->getMediaFolderRepository()->getMediaFolders($parent, [
-            'field' => '_leftnode',
-            'dir'   => 'asc',
-        ]);
+        $results = $this->getMediaFolderRepository()->getMediaFolders(
+            $parent,
+            [
+                'field' => '_leftnode',
+                'dir' => 'asc',
+            ]
+        );
 
         foreach ($results as $folder) {
 
-            if($this->isGranted('VIEW', $folder) || true === $folder->isRoot()){
+            if ($this->isGranted('VIEW', $folder) || true === $folder->isRoot()) {
 
                 $mediaFolders[] = $folder;
             }
@@ -82,6 +83,7 @@ class MediaFolderController extends AbstractRestController
 
     /**
      * @param MediaFolder $mediaFolder
+     *
      * @return Response
      *
      * @Rest\ParamConverter(name="mediaFolder", class="BackBee\NestedNode\MediaFolder")
@@ -90,7 +92,9 @@ class MediaFolderController extends AbstractRestController
     public function getAction(MediaFolder $mediaFolder)
     {
         if (!$this->isGranted('VIEW', $mediaFolder)) {
-            throw new AccessDeniedHttpException(sprintf('You are not authorized to view %s MediaFolder.', $mediaFolder->getTitle()));
+            throw new AccessDeniedHttpException(
+                sprintf('You are not authorized to view %s MediaFolder.', $mediaFolder->getTitle())
+            );
         }
 
         return $this->createJsonResponse($mediaFolder);
@@ -108,7 +112,9 @@ class MediaFolderController extends AbstractRestController
     public function putAction(MediaFolder $mediaFolder, Request $request)
     {
         if (!$this->isGranted('EDIT', $mediaFolder)) {
-            throw new AccessDeniedHttpException(sprintf('You are not authorized to edit %s MediaFolder.', $mediaFolder->getTitle()));
+            throw new AccessDeniedHttpException(
+                sprintf('You are not authorized to edit %s MediaFolder.', $mediaFolder->getTitle())
+            );
         }
 
         $parentId = $request->get('parent_uid', null);
@@ -141,7 +147,9 @@ class MediaFolderController extends AbstractRestController
     public function deleteAction(MediaFolder $mediaFolder)
     {
         if (!$this->isGranted('DELETE', $mediaFolder)) {
-            throw new AccessDeniedHttpException(sprintf('You are not authorized to delete %s MediaFolder.', $mediaFolder->getTitle()));
+            throw new AccessDeniedHttpException(
+                sprintf('You are not authorized to delete %s MediaFolder.', $mediaFolder->getTitle())
+            );
         }
 
         if ($mediaFolder->isRoot()) {
@@ -149,7 +157,7 @@ class MediaFolderController extends AbstractRestController
         }
 
         $response = new Response('', 204);
-        if (0 === (int) $this->getMediaRepository()->countMedias($mediaFolder)) {
+        if (0 === (int)$this->getMediaRepository()->countMedias($mediaFolder)) {
             $this->getMediaFolderRepository()->delete($mediaFolder);
         } else {
             $response = new Response(sprintf('MediaFolder `%s` is not empty.', $mediaFolder->getTitle()), 500);
@@ -194,11 +202,13 @@ class MediaFolderController extends AbstractRestController
                 }
 
                 if ($this->mediaFolderAlreadyExists($title, $parent)) {
-                    throw new BadRequestHttpException(sprintf(
-                        'A MediaFolder named `%s` already exists in `%s`.',
-                        $title,
-                        $parent->getTitle()
-                    ));
+                    throw new BadRequestHttpException(
+                        sprintf(
+                            'A MediaFolder named `%s` already exists in `%s`.',
+                            $title,
+                            $parent->getTitle()
+                        )
+                    );
                 }
 
                 $mediaFolder->setParent($parent);
@@ -208,18 +218,22 @@ class MediaFolderController extends AbstractRestController
             $this->getEntityManager()->persist($mediaFolder);
             $this->getEntityManager()->flush();
 
-            $response = $this->createJsonResponse(null, 201, [
-                'BB-RESOURCE-UID' => $mediaFolder->getUid(),
-                'Location'        => $this->getApplication()->getRouting()->getUrlByRouteName(
-                    'bb.rest.media-folder.get',
-                    [
-                        'version' => $request->attributes->get('version'),
-                        'uid'     => $mediaFolder->getUid(),
-                    ],
-                    '',
-                    false
-                ),
-            ]);
+            $response = $this->createJsonResponse(
+                null,
+                201,
+                [
+                    'BB-RESOURCE-UID' => $mediaFolder->getUid(),
+                    'Location' => $this->getApplication()->getRouting()->getUrlByRouteName(
+                        'bb.rest.media-folder.get',
+                        [
+                            'version' => $request->attributes->get('version'),
+                            'uid' => $mediaFolder->getUid(),
+                        ],
+                        '',
+                        false
+                    ),
+                ]
+            );
         } catch (\Exception $e) {
             $response = $this->createResponse(sprintf('Internal server error: %s', $e->getMessage()));
         }
@@ -228,8 +242,9 @@ class MediaFolderController extends AbstractRestController
     }
 
     /**
-     * @param  MediaFolder $mediaFolder
-     * @param  Request     $request
+     * @param MediaFolder $mediaFolder
+     * @param Request     $request
+     *
      * @return Response
      *
      * @Rest\ParamConverter(name="mediaFolder", class="BackBee\NestedNode\MediaFolder")
@@ -238,7 +253,9 @@ class MediaFolderController extends AbstractRestController
     public function patchAction(MediaFolder $mediaFolder, Request $request)
     {
         if (!$this->isGranted('EDIT', $mediaFolder)) {
-            throw new AccessDeniedHttpException(sprintf('You are not authorized to edit %s MediaFolder.', $mediaFolder->getTitle()));
+            throw new AccessDeniedHttpException(
+                sprintf('You are not authorized to edit %s MediaFolder.', $mediaFolder->getTitle())
+            );
         }
 
         $operations = $request->request->all();
@@ -253,10 +270,11 @@ class MediaFolderController extends AbstractRestController
         try {
             $entityPatcher->patch($mediaFolder, $operations);
         } catch (UnauthorizedPatchOperationException $e) {
-            throw new BadRequestHttpException('Invalid patch operation: '.$e->getMessage());
+            throw new BadRequestHttpException('Invalid patch operation: ' . $e->getMessage());
         }
 
         $this->getEntityManager()->flush();
+
         return $this->createJsonResponse(null, 204);
     }
 
@@ -318,10 +336,12 @@ class MediaFolderController extends AbstractRestController
     private function mediaFolderAlreadyExists($title, MediaFolder $parent)
     {
         $folderExists = false;
-        $medialFolder = $this->getMediaFolderRepository()->findOneBy([
-            '_title'  => trim($title),
-            '_parent' => $parent,
-        ]);
+        $medialFolder = $this->getMediaFolderRepository()->findOneBy(
+            [
+                '_title' => trim($title),
+                '_parent' => $parent,
+            ]
+        );
 
         if (null !== $medialFolder) {
             $folderExists = true;
@@ -346,7 +366,9 @@ class MediaFolderController extends AbstractRestController
 
     /**
      * Get folder ancestors
+     *
      * @param Folder $folder the folder we want to get its ancestors
+     *
      * @return \Symfony\Component\HttpFoundation\Response
      * @Rest\ParamConverter(name="folder", class="BackBee\NestedNode\MediaFolder")
      */
@@ -355,78 +377,5 @@ class MediaFolderController extends AbstractRestController
         $ancestors = $this->getMediaFolderRepository()->getAncestors($folder);
 
         return $this->createJsonResponse($ancestors);
-    }
-
-    /**
-     * @api {get} /media-folder/:group/permissions Get permissions (ACL)
-     * @apiName getPermissionsAction
-     * @apiGroup Media Folder
-     * @apiVersion 0.2.0
-     *
-     * @apiPermission ROLE_API_USER
-     *
-     * @apiError NoAccessRight Invalid authentication information.
-     * @apiError GroupNotFound No <strong>BackBee\\Security\\Group</strong> exists with uid <code>group</code>
-     *
-     * @apiHeader {String} X-API-KEY User's public key.
-     * @apiHeader {String} X-API-SIGNATURE Api signature generated for the request.
-     *
-     * @apiParam {Number} group Group id.
-     *
-     * @apiSuccess {String} uid Id of media folder.
-     * @apiSuccess {String} label Label of media folder.
-     * @apiSuccess {String} class Classname of media folder.
-     * @apiSuccess {Array} rights Contains rights for the current group.
-     *
-     * @apiSuccessExample Success-Response:
-     * HTTP/1.1 200 OK
-     * {
-     *      "uid": "62933a2951ef01f4eafd9bdf4d3cd2f0",
-     *      "label": "Mediacenter",
-     *      "class": "BackBee\\NestedNode\\MediaFolder",
-     *      "rights": {
-     *          "total": 3,
-     *          "view": 1,
-     *          "create": 1,
-     *          "edit": 0,
-     *          "delete": 0,
-     *          "commit": 0,
-     *          "publish": 0
-     *      }
-     * }
-     */
-
-    /**
-     * Get permissions (ACL)
-     *
-     * @Rest\ParamConverter(name="group", id_name = "group", class="BackBee\Security\Group")
-     *
-     * @Rest\Security("is_fully_authenticated() & has_role('ROLE_API_USER')")
-     *
-     * @param Request $request
-     * @return JsonResponse
-     */
-    public function getPermissionsAction(Request $request)
-    {
-        $group = $request->attributes->get('group');
-        $aclManager = $this->getContainer()->get('security.acl_manager');
-        $parentClass = 'BackBee\NestedNode\MediaFolder';
-
-        $mediaFolders = $this->getMediaFolderRepository()->getMediaFolderByLevels([1]);
-
-        $data['parent'] = [
-            'class' => $parentClass,
-        ];
-
-        foreach ($mediaFolders as $folder){
-
-            $data['objects'][] = [
-                'uid' => (false === $folder->isRoot()) ? $folder->getUid() : '',
-                'label' => $folder->getTitle(),
-                'rights' => $aclManager->getPermissions($folder, $group)
-            ];
-        }
-
-        return $this->createJsonResponse($data, 200);
     }
 }

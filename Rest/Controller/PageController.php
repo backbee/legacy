@@ -21,17 +21,6 @@
 
 namespace BackBee\Rest\Controller;
 
-use Doctrine\ORM\Tools\Pagination\Paginator;
-use Symfony\Component\HttpFoundation\JsonResponse;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use Symfony\Component\Security\Acl\Domain\Entry;
-use Symfony\Component\Security\Acl\Domain\UserSecurityIdentity;
-use Symfony\Component\Security\Core\Exception\AccessDeniedException;
-use Symfony\Component\Security\Core\Exception\InsufficientAuthenticationException;
-use Symfony\Component\Validator\Constraints as Assert;
-
 use BackBee\AutoLoader\Exception\ClassNotFoundException;
 use BackBee\ClassContent\AbstractClassContent;
 use BackBee\Exception\InvalidArgumentException;
@@ -43,9 +32,15 @@ use BackBee\Rest\Patcher\Exception\InvalidOperationSyntaxException;
 use BackBee\Rest\Patcher\Exception\UnauthorizedPatchOperationException;
 use BackBee\Rest\Patcher\OperationSyntaxValidator;
 use BackBee\Rest\Patcher\RightManager;
-use BackBee\Security\Acl\Permission\MaskBuilder;
 use BackBee\Site\Layout;
 use BackBee\Workflow\State;
+use Doctrine\ORM\Tools\Pagination\Paginator;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
+use Symfony\Component\Security\Core\Exception\AccessDeniedException;
+use Symfony\Component\Security\Core\Exception\InsufficientAuthenticationException;
+use Symfony\Component\Validator\Constraints as Assert;
 
 /**
  * Page Controller.
@@ -89,7 +84,9 @@ class PageController extends AbstractRestController
 
     /**
      * Get page ancestors
+     *
      * @param Page $page the page we want to get its ancestors
+     *
      * @return \Symfony\Component\HttpFoundation\Response
      * @Rest\ParamConverter(name="page", class="BackBee\NestedNode\Page")
      */
@@ -103,7 +100,7 @@ class PageController extends AbstractRestController
     /**
      * Update page's metadatas.
      *
-     * @param Page    $page    the page we want to update its metadatas
+     * @param Page    $page the page we want to update its metadatas
      * @param Request $request
      *
      * @return Symfony\Component\HttpFoundation\Response
@@ -113,9 +110,9 @@ class PageController extends AbstractRestController
     public function putMetadataAction(Page $page, Request $request)
     {
         $metadatas = $this->application
-                ->getContainer()
-                ->get('nestednode.metadata.resolver')
-                ->resolve($page);
+            ->getContainer()
+            ->get('nestednode.metadata.resolver')
+            ->resolve($page);
 
         foreach ($request->request->all() as $name => $attributes) {
             if ($metadatas->has($name)) {
@@ -288,27 +285,31 @@ class PageController extends AbstractRestController
 
             if (null !== $page->getParent()) {
                 $this->getEntityManager()
-                        ->getRepository('BackBee\NestedNode\Page')
-                        ->insertNodeAsFirstChildOf($page, $page->getParent());
+                    ->getRepository('BackBee\NestedNode\Page')
+                    ->insertNodeAsFirstChildOf($page, $page->getParent());
             }
 
             $this->getEntityManager()->persist($page);
             $this->getEntityManager()->flush($page);
         } catch (\Exception $e) {
-            return $this->createResponse('Internal server error: '.$e->getMessage(), 500);
+            return $this->createResponse('Internal server error: ' . $e->getMessage(), 500);
         }
 
-        return $this->createJsonResponse('', 201, array(
-            'Location' => $this->getApplication()->getRouting()->getUrlByRouteName(
-                'bb.rest.page.get',
-                array(
-                    'version' => $request->attributes->get('version'),
-                    'uid'     => $page->getUid(),
+        return $this->createJsonResponse(
+            '',
+            201,
+            array(
+                'Location' => $this->getApplication()->getRouting()->getUrlByRouteName(
+                    'bb.rest.page.get',
+                    array(
+                        'version' => $request->attributes->get('version'),
+                        'uid' => $page->getUid(),
+                    ),
+                    '',
+                    false
                 ),
-                '',
-                false
-            ),
-        ));
+            )
+        );
     }
 
     private function createFinalResponse(Layout $layout)
@@ -319,7 +320,8 @@ class PageController extends AbstractRestController
     /**
      * Check if the page is final
      *
-     * @param  Page|null $page [description]
+     * @param Page|null $page [description]
+     *
      * @return boolean         [description]
      */
     private function isFinal(Page $page = null)
@@ -372,7 +374,6 @@ class PageController extends AbstractRestController
      */
     public function putAction(Page $page, Layout $layout, Request $request, Page $parent = null)
     {
-
         $page->setLayout($layout);
         $this->trySetPageWorkflowState($page, $this->getEntityFromAttributes('workflow'));
 
@@ -384,11 +385,9 @@ class PageController extends AbstractRestController
             ->setTarget($request->request->get('target'))
             ->setState($request->request->get('state'))
             ->setRedirect($redirect)
-            ->setAltTitle($request->request->get('alttitle', null))
-        ;
+            ->setAltTitle($request->request->get('alttitle', null));
 
         if ($parent !== null) {
-
             $page->setParent($parent);
             if ($this->isFinal($parent)) {
                 return $this->createFinalResponse($parent->getLayout());
@@ -439,34 +438,34 @@ class PageController extends AbstractRestController
                 $this->updatePage($page, $data);
 
                 $result[] = [
-                    'uid'        => $page->getUid(),
+                    'uid' => $page->getUid(),
                     'statusCode' => 200,
-                    'message'    => 'OK',
+                    'message' => 'OK',
                 ];
             } catch (NotModifiedException $e) {
                 $result[] = [
-                    'uid'        => $data['uid'],
+                    'uid' => $data['uid'],
                     'statusCode' => 304,
-                    'message'    => $e->getMessage(),
+                    'message' => $e->getMessage(),
                 ];
             } catch (AccessDeniedException $e) {
                 $result[] = [
-                    'uid'        => $data['uid'],
+                    'uid' => $data['uid'],
                     'statusCode' => 401,
-                    'message'    => $e->getMessage(),
+                    'message' => $e->getMessage(),
                 ];
             } catch (\Exception $e) {
                 if ($e instanceof BadRequestHttpException || $e instanceof InsufficientAuthenticationException) {
                     $result[] = [
-                        'uid'        => $data['uid'],
+                        'uid' => $data['uid'],
                         'statusCode' => 403,
-                        'message'    => $e->getMessage(),
+                        'message' => $e->getMessage(),
                     ];
                 } else {
                     $result[] = [
-                        'uid'        => $data['uid'],
+                        'uid' => $data['uid'],
                         'statusCode' => 500,
-                        'message'    => $e->getMessage(),
+                        'message' => $e->getMessage(),
                     ];
                 }
             }
@@ -530,7 +529,7 @@ class PageController extends AbstractRestController
     /**
      * Moves the pages in trash.
      *
-     * @param  Page $page The page to be moved in trash.
+     * @param Page $page The page to be moved in trash.
      *
      * @throws BadRequestHttpException Occures if $page is a root.
      */
@@ -553,7 +552,7 @@ class PageController extends AbstractRestController
     /**
      * Remove page from the database.
      *
-     * @param  Page $page The page to be removeed.
+     * @param Page $page The page to be removeed.
      *
      * @throws BadRequestHttpException Occures if $page is not in trash or is a root.
      */
@@ -591,14 +590,17 @@ class PageController extends AbstractRestController
         try {
             (new OperationSyntaxValidator())->validate($operations);
         } catch (InvalidOperationSyntaxException $e) {
-            throw new BadRequestHttpException('operation invalid syntax: '.$e->getMessage());
+            throw new BadRequestHttpException('operation invalid syntax: ' . $e->getMessage());
         }
 
         $entity_patcher = new EntityPatcher(new RightManager($this->getSerializer()->getMetadataFactory()));
-        $entity_patcher->getRightManager()->addAuthorizationMapping($page, array(
-            'publishing' => array('replace'),
-            'archiving' => array('replace')
-        ));
+        $entity_patcher->getRightManager()->addAuthorizationMapping(
+            $page,
+            array(
+                'publishing' => array('replace'),
+                'archiving' => array('replace'),
+            )
+        );
 
         $this->patchStateOperation($page, $operations);
         $this->patchSiblingAndParentOperation($page, $operations);
@@ -606,7 +608,7 @@ class PageController extends AbstractRestController
         try {
             $entity_patcher->patch($page, $operations);
         } catch (UnauthorizedPatchOperationException $e) {
-            throw new BadRequestHttpException('Invalid patch operation: '.$e->getMessage());
+            throw new BadRequestHttpException('Invalid patch operation: ' . $e->getMessage());
         }
 
         if (true === $page->isOnline(true)) {
@@ -663,30 +665,30 @@ class PageController extends AbstractRestController
                 }
 
                 $result[] = [
-                    'uid'        => $page->getUid(),
+                    'uid' => $page->getUid(),
                     'statusCode' => 204,
-                    'message'    => 'OK',
+                    'message' => 'OK',
                 ];
             } catch (AccessDeniedException $e) {
                 $result[] = [
-                    'uid'        => $page->getUid(),
+                    'uid' => $page->getUid(),
                     'statusCode' => 401,
-                    'message'    => $e->getMessage(),
+                    'message' => $e->getMessage(),
                 ];
                 $statusCode = ($statusCode < 401) ? 401 : $statusCode;
             } catch (\Exception $e) {
                 if ($e instanceof BadRequestHttpException || $e instanceof InsufficientAuthenticationException) {
                     $result[] = [
-                        'uid'        => $page->getUid(),
+                        'uid' => $page->getUid(),
                         'statusCode' => 403,
-                        'message'    => $e->getMessage(),
+                        'message' => $e->getMessage(),
                     ];
                     $statusCode = ($statusCode < 403) ? 403 : $statusCode;
                 } else {
                     $result[] = [
-                        'uid'        => $page->getUid(),
+                        'uid' => $page->getUid(),
                         'statusCode' => 500,
-                        'message'    => $e->getMessage(),
+                        'message' => $e->getMessage(),
                     ];
                     $statusCode = ($statusCode < 500) ? 500 : $statusCode;
                 }
@@ -750,18 +752,22 @@ class PageController extends AbstractRestController
             $this->getPageRepository()->moveAsPrevSiblingOf($page, $sibling);
         }
 
-        return $this->createJsonResponse(null, 201, [
-            'Location' => $this->getApplication()->getRouting()->getUrlByRouteName(
-                'bb.rest.page.get',
-                [
-                    'version' => $request->attributes->get('version'),
-                    'uid'     => $page->getUid(),
-                ],
-                '',
-                false
-            ),
-            'BB-PAGE-URL' => $page->getUrl()
-        ]);
+        return $this->createJsonResponse(
+            null,
+            201,
+            [
+                'Location' => $this->getApplication()->getRouting()->getUrlByRouteName(
+                    'bb.rest.page.get',
+                    [
+                        'version' => $request->attributes->get('version'),
+                        'uid' => $page->getUid(),
+                    ],
+                    '',
+                    false
+                ),
+                'BB-PAGE-URL' => $page->getUrl(),
+            ]
+        );
     }
 
     /**
@@ -802,7 +808,7 @@ class PageController extends AbstractRestController
 
         $response = $this->createResponse($this->formatCollection($pages));
         if (0 < count($pages)) {
-            $response->headers->set('Content-Range', '0-'.(count($pages) - 1).'/'.count($pages));
+            $response->headers->set('Content-Range', '0-' . (count($pages) - 1) . '/' . count($pages));
         }
 
         return $response;
@@ -822,7 +828,7 @@ class PageController extends AbstractRestController
     private function doClassicGetCollectionVersion1(Request $request, $start, $count, Page $parent = null)
     {
         $qb = $this->getPageRepository()
-                    ->createQueryBuilder('p');
+            ->createQueryBuilder('p');
         $orderBy = [
             '_position' => 'ASC',
             '_leftnode' => 'ASC',
@@ -837,13 +843,13 @@ class PageController extends AbstractRestController
         }
         if (null === $parent) {
             $qb->andSiteIs($this->getApplication()->getSite())
-                    ->andParentIs(null);
+                ->andParentIs(null);
         } else {
             $this->granted('VIEW', $parent);
             $qb->andIsDescendantOf($parent, true, 1, $orderBy, $count, $start);
         }
         if (null !== $state = $request->query->get('state', null)) {
-            $qb->andStateIsIn((array) $state);
+            $qb->andStateIsIn((array)$state);
         }
 
         return $this->paginateClassicCollectionAction($qb, $start, $count);
@@ -863,21 +869,37 @@ class PageController extends AbstractRestController
     private function doClassicGetCollection(Request $request, $start, $count, Page $parent = null)
     {
         $qb = $this->getPageRepository()
-                    ->createQueryBuilder('p');
+            ->createQueryBuilder('p');
 
         if (null !== $parent) {
             $this->granted('VIEW', $parent);
             if ($request->query->get('search_action') == 1) {
-                $qb->andIsDescendantOf($parent, true, null, $this->getOrderCriteria($request->query->get('order_by', null)), $count, $start);
+                $qb->andIsDescendantOf(
+                    $parent,
+                    true,
+                    null,
+                    $this->getOrderCriteria($request->query->get('order_by', null)),
+                    $count,
+                    $start
+                );
             } else {
                 // Ordering is disabled for descendants, BackBee takes care of that
-                $qb->andIsDescendantOf($parent, true, $request->query->get('level_offset', 1), $this->getOrderCriteria(null, $qb), $count, $start);
+                $qb->andIsDescendantOf(
+                    $parent,
+                    true,
+                    $request->query->get('level_offset', 1),
+                    $this->getOrderCriteria(null, $qb),
+                    $count,
+                    $start
+                );
             }
         } else {
             if ($request->query->has('site_uid')) {
                 $site = $this->getSiteRepository()->find($request->query->get('site_uid'));
                 if (!$site) {
-                    throw new BadRequestHttpException(sprintf("There is no site with uid: %s", $request->query->get('site_uid')));
+                    throw new BadRequestHttpException(
+                        sprintf("There is no site with uid: %s", $request->query->get('site_uid'))
+                    );
                 }
                 $qb->andSiteIs($site);
             } else {
@@ -893,39 +915,51 @@ class PageController extends AbstractRestController
 
         if ($request->query->has('has_children')) {
             $qb->andIsSection();
-            $qb->andWhere($qb->getSectionAlias().'._has_children = 1');
+            $qb->andWhere($qb->getSectionAlias() . '._has_children = 1');
         }
 
         if (null !== $state = $request->query->get('state', null)) {
-            $qb->andStateIsIn((array) $state);
+            $qb->andStateIsIn((array)$state);
         }
 
         if (null !== $title = $request->query->get('title', null)) {
-            $qb->andWhere($qb->expr()->like($qb->getAlias().'._title', $qb->expr()->literal('%'.$title.'%')));
+            $qb->andWhere($qb->expr()->like($qb->getAlias() . '._title', $qb->expr()->literal('%' . $title . '%')));
         }
 
         if (null !== $layout = $request->query->get('layout_uid', null)) {
-            $qb->andWhere($qb->getAlias().'._layout = :layout')->setParameter('layout', $layout);
+            $qb->andWhere($qb->getAlias() . '._layout = :layout')->setParameter('layout', $layout);
         }
 
         if (null !== $createdBefore = $request->query->get('created_before', null)) {
             $createdBeforeParam = new \DateTime('@' . $createdBefore);
-            $qb->andWhere($qb->getAlias().'._created < :created_before')->setParameter('created_before', $createdBeforeParam);
+            $qb->andWhere($qb->getAlias() . '._created < :created_before')->setParameter(
+                'created_before',
+                $createdBeforeParam
+            );
         }
 
         if (null !== $createdAfter = $request->query->get('created_after', null)) {
             $createdAfterParam = new \DateTime('@' . $createdAfter);
-            $qb->andWhere($qb->getAlias().'._created > :created_after')->setParameter('created_after', $createdAfterParam);
+            $qb->andWhere($qb->getAlias() . '._created > :created_after')->setParameter(
+                'created_after',
+                $createdAfterParam
+            );
         }
 
         if (null !== $modifiedBefore = $request->query->get('modified_before', null)) {
             $modifiedBeforeParam = new \DateTime('@' . $modifiedBefore);
-            $qb->andWhere($qb->getAlias().'._modified < :modified_before')->setParameter('modified_before', $modifiedBeforeParam);
+            $qb->andWhere($qb->getAlias() . '._modified < :modified_before')->setParameter(
+                'modified_before',
+                $modifiedBeforeParam
+            );
         }
 
         if (null !== $modifiedAfter = $request->query->get('modified_after', null)) {
             $modifiedAfterParam = new \DateTime('@' . $modifiedAfter);
-            $qb->andWhere($qb->getAlias().'._modified > :modified_after')->setParameter('modified_after', $modifiedAfterParam);
+            $qb->andWhere($qb->getAlias() . '._modified > :modified_after')->setParameter(
+                'modified_after',
+                $modifiedAfterParam
+            );
         }
 
         return $this->paginateClassicCollectionAction($qb, $start, $count);
@@ -935,7 +969,7 @@ class PageController extends AbstractRestController
      * Getter for page entity repository.
      *
      * @return \BackBee\NestedNode\Site\Site
-    */
+     */
     private function getSiteRepository()
     {
         return $this->getEntityManager()->getRepository('BackBee\Site\Site');
@@ -944,7 +978,7 @@ class PageController extends AbstractRestController
     /**
      * Computes order criteria for collection.
      *
-     * @param  array|null $requestedOrder
+     * @param array|null $requestedOrder
      *
      * @return array
      */
@@ -962,7 +996,7 @@ class PageController extends AbstractRestController
         } else {
             $orderBy['_position'] = 'ASC';
             if ($qb) {
-                $orderBy[ $qb->getSectionAlias().'._has_children'] = 'DESC';
+                $orderBy[$qb->getSectionAlias() . '._has_children'] = 'DESC';
             }
             $orderBy['_leftnode'] = 'ASC';
         }
@@ -981,7 +1015,7 @@ class PageController extends AbstractRestController
         $result_count = $start + $count - 1; // minus 1 because $start starts at 0 and not at 1
         $response = $this->createResponse($this->formatCollection($results));
         if (0 < $count) {
-            $response->headers->set('Content-Range', "$start-$result_count/".count($results));
+            $response->headers->set('Content-Range', "$start-$result_count/" . count($results));
         }
 
         return $response;
@@ -1016,7 +1050,7 @@ class PageController extends AbstractRestController
         foreach ($operations as $key => $operation) {
             $op = [
                 'key' => $key,
-                'op' => $operation
+                'op' => $operation,
             ];
             if ('/state' === $operation['path']) {
                 $stateOp = $op;
@@ -1032,18 +1066,19 @@ class PageController extends AbstractRestController
         if (null !== $stateOp) {
             unset($operations[$stateOp['key']]);
             $states = explode('_', $stateOp['op']['value']);
-            if (in_array($state = (int) array_shift($states), Page::$STATES)) {
+            if (in_array($state = (int)array_shift($states), Page::$STATES)) {
                 $page->setState($state | ($page->getState() & Page::STATE_HIDDEN ? Page::STATE_HIDDEN : 0));
             }
 
-            if ($code = (int) array_shift($states)) {
+            if ($code = (int)array_shift($states)) {
                 $workflowState = $this->getApplication()->getEntityManager()
                     ->getRepository('BackBee\Workflow\State')
-                    ->findOneBy([
-                        '_code'   => $code,
-                        '_layout' => $page->getLayout(),
-                    ])
-                ;
+                    ->findOneBy(
+                        [
+                            '_code' => $code,
+                            '_layout' => $page->getLayout(),
+                        ]
+                    );
 
                 if (null !== $workflowState) {
                     $page->setWorkflowState($workflowState);
@@ -1054,7 +1089,7 @@ class PageController extends AbstractRestController
         if (null !== $isHiddenOp) {
             unset($operations[$isHiddenOp['key']]);
 
-            $isHidden = (boolean) $isHiddenOp['op']['value'];
+            $isHidden = (boolean)$isHiddenOp['op']['value'];
             if ($isHidden && !($page->getState() & Page::STATE_HIDDEN)) {
                 $page->setState($page->getState() | Page::STATE_HIDDEN);
             } elseif (!$isHidden && ($page->getState() & Page::STATE_HIDDEN)) {
@@ -1105,13 +1140,15 @@ class PageController extends AbstractRestController
 
                 $parent = $this->getPageByUid($parent_operation['op']['value']);
                 if ($this->isFinal($parent)) {
-                    throw new BadRequestHttpException('Can\'t create children of ' . $parent->getLayout()->getLabel() . ' layout');
+                    throw new BadRequestHttpException(
+                        'Can\'t create children of ' . $parent->getLayout()->getLabel() . ' layout'
+                    );
                 }
 
                 $this->moveAsFirstChildOf($page, $parent);
             }
         } catch (InvalidArgumentException $e) {
-            throw new BadRequestHttpException('Invalid node move action: '.$e->getMessage());
+            throw new BadRequestHttpException('Invalid node move action: ' . $e->getMessage());
         }
     }
 
@@ -1154,77 +1191,5 @@ class PageController extends AbstractRestController
         }
 
         return $page;
-    }
-
-    /**
-     * @api {get} /page/:group/permissions/:uid Get permissions (ACL)
-     * @apiName getPermissionsAction
-     * @apiGroup Page
-     * @apiVersion 0.2.0
-     *
-     * @apiPermission ROLE_API_USER
-     *
-     * @apiError NoAccessRight Invalid authentication information.
-     * @apiError GroupNotFound No <strong>BackBee\\Security\\Group</strong> exists with uid <code>group</code>
-     * @apiError PageNotFound No <strong>BackBee\\NestedNode\\Page</strong> exists with uid <code>uid</code>.
-     *
-     * @apiHeader {String} X-API-KEY User's public key.
-     * @apiHeader {String} X-API-SIGNATURE Api signature generated for the request.
-     *
-     * @apiParam {Number} group Group id.
-     * @apiParam {Number} uid Page uid.
-     *
-     * @apiSuccess {String} uid Id of page.
-     * @apiSuccess {Array} rights Contains rights for the current group.
-     *
-     * @apiSuccessExample Success-Response:
-     * HTTP/1.1 200 OK
-     * {
-     *      "uid": "e2c62ba6eddbb9ce14b589c0b46fd43d",
-     *      "rights": {
-     *          "total": 15,
-     *          "view": 1,
-     *          "create": 1,
-     *          "edit": 1,
-     *          "delete": 1,
-     *          "commit": 0,
-     *          "publish": 0
-     *      }
-     * }
-     */
-
-    /**
-     * Get permissions (ACL)
-     *
-     * @Rest\ParamConverter(name="uid", class="BackBee\NestedNode\Page")
-     *
-     * @Rest\ParamConverter(name="group", id_name = "group", class="BackBee\Security\Group")
-     *
-     * @Rest\Security("is_fully_authenticated() & has_role('ROLE_API_USER')")
-     *
-     * @param Request $request
-     * @return JsonResponse
-     */
-    public function getPermissionsAction(Request $request)
-    {
-        $group = $request->attributes->get('group');
-        $page = $request->attributes->get('uid');
-
-        $aclManager = $this->getContainer()->get('security.acl_manager');
-        $rights = $aclManager->getPermissionsByPage($page, $group);
-
-        $data = [
-            'uid' => $page->getUid(),
-            'url' => $page->getUrl(),
-            'class' => $page->getType(),
-            'rights' => $rights,
-        ];
-
-        if(false === $page->isRoot()){
-            $rightsRoot = $aclManager->getPermissionsByPage($page->getRoot(), $group);
-            $data['isEditable'] = (empty($rightsRoot)) ? 0 : 1;
-        }
-
-        return $this->createJsonResponse($data, 200);
     }
 }

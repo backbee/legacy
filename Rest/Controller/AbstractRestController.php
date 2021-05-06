@@ -21,6 +21,9 @@
 
 namespace BackBee\Rest\Controller;
 
+use BackBee\Controller\Controller;
+use BackBee\Rest\Exception\ValidationException;
+use BackBee\Rest\Formatter\FormatterInterface;
 use JMS\Serializer\DeserializationContext;
 use JMS\Serializer\SerializationContext;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -30,10 +33,6 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Security\Core\Exception\InsufficientAuthenticationException;
 use Symfony\Component\Validator\ConstraintViolation;
 use Symfony\Component\Validator\ConstraintViolationList;
-
-use BackBee\Controller\Controller;
-use BackBee\Rest\Exception\ValidationException;
-use BackBee\Rest\Formatter\FormatterInterface;
 
 /**
  * Abstract class for an api controller.
@@ -141,19 +140,19 @@ abstract class AbstractRestController extends Controller implements RestControll
             $entityOrClass = get_class($entityOrClass);
         }
 
-        return $this->getSerializer()->deserialize(json_encode($data), $entityOrClass, 'json',  $context);
+        return $this->getSerializer()->deserialize(json_encode($data), $entityOrClass, 'json', $context);
     }
 
     /**
      * Create a JsonResponse.
-     *
-     * @see JsonResponse::__construct()
      *
      * @param mixed   $data
      * @param integer $status
      * @param array   $headers
      *
      * @return JsonResponse
+     * @see JsonResponse::__construct()
+     *
      */
     protected function createJsonResponse($data = null, $status = 200, $headers = array())
     {
@@ -215,9 +214,13 @@ abstract class AbstractRestController extends Controller implements RestControll
 
     protected function createValidationException($field, $value, $message)
     {
-        return new ValidationException(new ConstraintViolationList(array(
-            new ConstraintViolation($message, $message, array(), $field, $field, $value),
-        )));
+        return new ValidationException(
+            new ConstraintViolationList(
+                array(
+                    new ConstraintViolation($message, $message, array(), $field, $field, $value),
+                )
+            )
+        );
     }
 
     /**
@@ -230,9 +233,7 @@ abstract class AbstractRestController extends Controller implements RestControll
      */
     protected function granted($attributes, $object = null, $message = 'Permission denied')
     {
-        $security_context = $this->getApplication()->getSecurityContext();
-
-        if (null !== $security_context->getACLProvider() && false === parent::isGranted($attributes, $object)) {
+        if (false === $this->isGranted($attributes, $object)) {
             throw new InsufficientAuthenticationException($message);
         }
 
@@ -252,14 +253,14 @@ abstract class AbstractRestController extends Controller implements RestControll
     /**
      * Keep the order of contents by the list of uids
      *
-     * @param array $uids
+     * @param array     $uids
      * @param Paginator $contents
      *
      * @return null|Paginator
      */
     protected function sortByUids($uids, $contents)
     {
-        $uids = (array) $uids;
+        $uids = (array)$uids;
 
         $orderedUids = [];
         foreach ($uids as $key => $uid) {

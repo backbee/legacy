@@ -22,9 +22,7 @@
 namespace BackBee\Workflow;
 
 use BackBee\Exception\InvalidArgumentException;
-use BackBee\Security\Acl\Domain\AbstractObjectIdentifiable;
 use BackBee\Site\Layout;
-
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as Serializer;
 
@@ -45,7 +43,7 @@ use JMS\Serializer\Annotation as Serializer;
  *
  * @Serializer\ExclusionPolicy("all")
  */
-class State extends AbstractObjectIdentifiable implements \JsonSerializable
+class State implements \JsonSerializable
 {
     /**
      * The unique identifier of the state.

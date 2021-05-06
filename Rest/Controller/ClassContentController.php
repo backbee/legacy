@@ -22,15 +22,22 @@
 namespace BackBee\Rest\Controller;
 
 use BackBee\ClassContent\AbstractClassContent;
-use BackBee\ClassContent\Category;
+use BackBee\ClassContent\CategoryManager;
+use BackBee\ClassContent\ClassContentManager;
 use BackBee\ClassContent\Exception\InvalidContentTypeException;
+use BackBee\ClassContent\Revision;
 use BackBee\Rest\Controller\Annotations as Rest;
 use BackBee\Rest\Patcher\Exception\InvalidOperationSyntaxException;
 use BackBee\Rest\Patcher\Exception\UnauthorizedPatchOperationException;
 use BackBee\Rest\Patcher\OperationSyntaxValidator;
 use BackBee\Rest\Patcher\PatcherInterface;
+use Doctrine\DBAL\DBALException;
+use Doctrine\ORM\OptimisticLockException;
+use Doctrine\ORM\ORMException;
 use Doctrine\ORM\Tools\Pagination\Paginator;
+use Doctrine\ORM\TransactionRequiredException;
 use Exception;
+use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -50,12 +57,9 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 class ClassContentController extends AbstractRestController
 {
     /**
-     * @var BackBee\ClassContent\ClassContentManager
+     * @var ClassContentManager
      */
     private $manager;
-
-
-    private $lastRequestIterator;
 
     /**
      * Returns category's datas if $id is valid.
@@ -67,7 +71,7 @@ class ClassContentController extends AbstractRestController
      * @Rest\Security("is_fully_authenticated() & has_role('ROLE_API_USER')")
      */
 
-    public function getCategoryAction($id)
+    public function getCategoryAction(string $id): Response
     {
         $category = $this->getCategoryManager()->getCategory($id);
         if (null === $category) {
@@ -82,9 +86,10 @@ class ClassContentController extends AbstractRestController
      *
      * @return Response
      *
+     * @throws Exception
      * @Rest\Security("is_fully_authenticated() & has_role('ROLE_API_USER')")
      */
-    public function getCategoryCollectionAction()
+    public function getCategoryCollectionAction(): Response
     {
         $application = $this->getApplication();
         $cache = $application->getContainer()->get('cache.control');
@@ -107,14 +112,17 @@ class ClassContentController extends AbstractRestController
     /**
      * Returns collection of classcontent associated to category and according to provided criterias.
      *
-     * @return Symfony\Component\HttpFoundation\Response
+     * @param         $start
+     * @param         $count
+     * @param Request $request
+     *
+     * @return Response
      *
      * @Rest\Pagination(default_count=25, max_count=100)
      * @Rest\Security("is_fully_authenticated() & has_role('ROLE_API_USER')")
      */
-    public function getCollectionAction($start, $count, Request $request)
+    public function getCollectionAction($start, $count, Request $request): Response
     {
-        $contents = [];
         $format = $this->getFormatParam();
         $response = $this->createJsonResponse();
         $categoryName = $request->query->get('category', null);
@@ -141,13 +149,15 @@ class ClassContentController extends AbstractRestController
      * Returns collection of classcontent associated to $type and according to provided criterias.
      *
      * @param string $type
+     * @param        $start
+     * @param        $count
      *
-     * @return Symfony\Component\HttpFoundation\Response
+     * @return Response
      *
      * @Rest\Pagination(default_count=25, max_count=100)
      * @Rest\Security("is_fully_authenticated() & has_role('ROLE_API_USER')")
      */
-    public function getCollectionByTypeAction($type, $start, $count)
+    public function getCollectionByTypeAction(string $type, $start, $count): Response
     {
         $classname = AbstractClassContent::getClassnameByContentType($type);
         $contents = $this->findContentsByCriteria((array)$classname, $start, $count);
@@ -164,26 +174,30 @@ class ClassContentController extends AbstractRestController
     /**
      * Get classcontent.
      *
-     * @param string $type type of the class content (ex: Element/text)
-     * @param string $uid  identifier of the class content
+     * @param string  $type type of the class content (ex: Element/text)
+     * @param string  $uid  identifier of the class content
+     * @param Request $request
      *
-     * @return Symfony\Component\HttpFoundation\Response
+     * @return Response
      *
+     * @throws OptimisticLockException
+     * @throws ORMException
+     * @throws TransactionRequiredException
      * @Rest\QueryParam(name="mode", description="The render mode to use")
      * @Rest\QueryParam(name="page_uid", description="The page to set to application's renderer before rendering")
      *
      * @Rest\Security("is_fully_authenticated() & has_role('ROLE_API_USER')")
      */
-    public function getAction($type, $uid, Request $request)
+    public function getAction(string $type, string $uid, Request $request): Response
     {
         $this->granted('VIEW', $content = $this->getClassContentByTypeAndUid($type, $uid, true));
 
-        $response = null;
         if (in_array('text/html', $request->getAcceptableContentTypes())) {
-            if (false != $pageUid = $request->query->get('page_uid')) {
-                if (null !== $page = $this->getEntityManager()->find('BackBee\NestedNode\Page', $pageUid)) {
-                    $this->getApplication()->getRenderer()->setCurrentPage($page);
-                }
+            if (
+                (false !== $pageUid = $request->query->get('page_uid')) &&
+                null !== $page = $this->getEntityManager()->find('BackBee\NestedNode\Page', $pageUid)
+            ) {
+                $this->getApplication()->getRenderer()->setCurrentPage($page);
             }
 
             $mode = $request->query->get('mode', null);
@@ -310,15 +324,16 @@ class ClassContentController extends AbstractRestController
      *
      * @param Request $request
      *
-     * @return Symfony\Component\HttpFoundation\JsonResponse
+     * @return JsonResponse
      *
+     * @throws OptimisticLockException
      * @Rest\Security("is_fully_authenticated() & has_role('ROLE_API_USER')")
      */
-    public function putCollectionAction(Request $request)
+    public function putCollectionAction(Request $request): JsonResponse
     {
         $result = [];
         foreach ($request->request->all() as $data) {
-            if (!isset($data['type']) || !isset($data['uid'])) {
+            if (!isset($data['type'], $data['uid'])) {
                 throw new BadRequestHttpException("type and/or uid is missing.");
             }
 
@@ -395,11 +410,11 @@ class ClassContentController extends AbstractRestController
      * @param string $type type of the class content (ex: Element/text)
      * @param string $uid  identifier of the class content
      *
-     * @return Symfony\Component\HttpFoundation\JsonResponse
+     * @return JsonResponse
      *
      * @Rest\Security("is_fully_authenticated() & has_role('ROLE_API_USER')")
      */
-    public function getDraftAction($type, $uid)
+    public function getDraftAction(string $type, string $uid): JsonResponse
     {
         $this->granted('VIEW', $content = $this->getClassContentByTypeAndUid($type, $uid));
 
@@ -409,14 +424,15 @@ class ClassContentController extends AbstractRestController
     /**
      * Returns all drafts of current user.
      *
-     * @return Symfony\Component\HttpFoundation\JsonResponse
+     * @return Response
      *
+     * @throws DBALException
      * @Rest\Security("is_fully_authenticated() & has_role('ROLE_API_USER')")
      */
-    public function getDraftCollectionAction()
+    public function getDraftCollectionAction(): Response
     {
         $contents = $this->getEntityManager()
-            ->getRepository('BackBee\ClassContent\Revision')
+            ->getRepository(Revision::class)
             ->getAllDrafts($this->getApplication()->getBBUserToken());
 
         $contents = $this->sortDraftCollection($contents);
@@ -427,14 +443,16 @@ class ClassContentController extends AbstractRestController
     /**
      * Updates a classcontent's draft.
      *
-     * @param string $type type of the class content (ex: Element/text)
-     * @param string $uid  identifier of the class content
+     * @param string  $type type of the class content (ex: Element/text)
+     * @param string  $uid  identifier of the class content
+     * @param Request $request
      *
-     * @return Symfony\Component\HttpFoundation\JsonResponse
+     * @return JsonResponse
      *
+     * @throws OptimisticLockException
      * @Rest\Security("is_fully_authenticated() & has_role('ROLE_API_USER')")
      */
-    public function putDraftAction($type, $uid, Request $request)
+    public function putDraftAction(string $type, string $uid, Request $request): JsonResponse
     {
         $this->updateClassContentDraft($type, $uid, $request->request->all());
         $this->getEntityManager()->flush();
@@ -453,11 +471,13 @@ class ClassContentController extends AbstractRestController
      *                           * empty value: revert to last committed revision.
      *                           * positive value: revert to specific revision if exists.
      *
-     * @return Symfony\Component\HttpFoundation\JsonResponse
+     * @return JsonResponse
      *
+     * @throws OptimisticLockException
+     * @throws UnauthorizedPatchOperationException
      * @Rest\Security("is_fully_authenticated() & has_role('ROLE_API_USER')")
      */
-    public function patchDraftAction($type, $uid, Request $request)
+    public function patchDraftAction(string $type, string $uid, Request $request): JsonResponse
     {
         $operations = $request->request->all();
         try {
@@ -484,9 +504,10 @@ class ClassContentController extends AbstractRestController
             try {
                 $this->getClassContentManager()->revertToRevision($content, $revision);
                 $this->getEntityManager()->flush();
-            } catch (\InvalidArgumentException $e) {
+            } catch (InvalidArgumentException $e) {
                 throw new NotFoundHttpException(
-                    sprintf('Unknown revision %d for content %s.', $revision, $content->getObjectIdentifier()), $e
+                    sprintf('Unknown revision %d for content %s.', $revision, $content->getObjectIdentifier()),
+                    $e
                 );
             }
         }
@@ -499,15 +520,16 @@ class ClassContentController extends AbstractRestController
      *
      * @param Request $request
      *
-     * @return Symfony\Component\HttpFoundation\JsonResponse
+     * @return JsonResponse
      *
+     * @throws OptimisticLockException
      * @Rest\Security("is_fully_authenticated() & has_role('ROLE_API_USER')")
      */
-    public function putDraftCollectionAction(Request $request)
+    public function putDraftCollectionAction(Request $request): JsonResponse
     {
         $result = [];
         foreach ($request->request->all() as $data) {
-            if (!isset($data['type']) || !isset($data['uid'])) {
+            if (!isset($data['type'], $data['uid'])) {
                 throw new BadRequestHttpException("type and/or uid is missing.");
             }
 
@@ -544,9 +566,9 @@ class ClassContentController extends AbstractRestController
     /**
      * Getter of classcontent category manager.
      *
-     * @return BackBee\ClassContent\CategoryManager
+     * @return CategoryManager
      */
-    private function getCategoryManager()
+    private function getCategoryManager(): CategoryManager
     {
         return $this->getContainer()->get('classcontent.category_manager');
     }
@@ -554,9 +576,9 @@ class ClassContentController extends AbstractRestController
     /**
      * Returns ClassContentManager.
      *
-     * @return BackBee\ClassContent\ClassContentManager
+     * @return ClassContentManager
      */
-    private function getClassContentManager()
+    private function getClassContentManager(): ClassContentManager
     {
         if (null === $this->manager) {
             $this->manager = $this->getApplication()->getContainer()->get('classcontent.manager')
@@ -573,7 +595,7 @@ class ClassContentController extends AbstractRestController
      *
      * @return array
      */
-    private function sortDraftCollection(array $drafts)
+    private function sortDraftCollection(array $drafts): array
     {
         $sortedDrafts = [];
         $filteredDrafts = [];
@@ -624,7 +646,7 @@ class ClassContentController extends AbstractRestController
      *
      * @return AbstractClassContent
      */
-    private function updateClassContent($type, $uid, $data)
+    private function updateClassContent(string $type, string $uid, array $data): AbstractClassContent
     {
         $this->granted('EDIT', $content = $this->getClassContentByTypeAndUid($type, $uid, true, true));
         $this->getClassContentManager()->update($content, $data);
@@ -641,7 +663,7 @@ class ClassContentController extends AbstractRestController
      *
      * @return AbstractClassContent
      */
-    private function updateClassContentDraft($type, $uid, $data)
+    private function updateClassContentDraft(string $type, string $uid, array $data): AbstractClassContent
     {
         $this->granted('VIEW', $content = $this->getClassContentByTypeAndUid($type, $uid));
         $this->granted('EDIT', $content);
@@ -661,13 +683,17 @@ class ClassContentController extends AbstractRestController
      *
      * @param string $type
      * @param string $uid
+     * @param bool   $hydrateDraft
+     * @param bool   $checkoutOnMissing
      *
      * @return AbstractClassContent
      */
-    private function getClassContentByTypeAndUid($type, $uid, $hydrateDraft = false, $checkoutOnMissing = false)
-    {
-        $content = null;
-
+    private function getClassContentByTypeAndUid(
+        string $type,
+        string $uid,
+        bool $hydrateDraft = false,
+        bool $checkoutOnMissing = false
+    ): AbstractClassContent {
         try {
             $content = $this->getClassContentManager()->findOneByTypeAndUid(
                 $type,
@@ -695,7 +721,7 @@ class ClassContentController extends AbstractRestController
      *
      * @return null|Paginator
      */
-    private function getClassContentByCategory($name, $start, $count)
+    private function getClassContentByCategory(string $name, int $start, int $count): ?Paginator
     {
         return $this->findContentsByCriteria($this->getClassContentClassnamesByCategory($name), $start, $count);
     }
@@ -707,11 +733,11 @@ class ClassContentController extends AbstractRestController
      *
      * @return array
      */
-    private function getClassContentClassnamesByCategory($name)
+    private function getClassContentClassnamesByCategory(string $name): array
     {
         try {
             return $this->getCategoryManager()->getClassContentClassnamesByCategory($name);
-        } catch (\InvalidArgumentException $e) {
+        } catch (InvalidArgumentException $e) {
             throw new NotFoundHttpException($e->getMessage());
         }
     }
@@ -725,7 +751,7 @@ class ClassContentController extends AbstractRestController
      *
      * @return array
      */
-    private function getClassContentDefinitionsByCategory($name = null)
+    private function getClassContentDefinitionsByCategory(?string $name = null): array
     {
         $application = $this->getApplication();
         $cache = $application->getContainer()->get('cache.control');
@@ -736,7 +762,6 @@ class ClassContentController extends AbstractRestController
         if (!$application->isDebugMode() && false !== $value = $cache->load($cacheId)) {
             $definitions = json_decode($value, true);
         } else {
-            $classnames = [];
             if (null === $name) {
                 $classnames = $this->getClassContentManager()->getAllClassContentClassnames();
             } else {
@@ -766,7 +791,7 @@ class ClassContentController extends AbstractRestController
      *
      * @return null|Paginator
      */
-    private function findContentsByCriteria(array $classnames, $start, $count)
+    private function findContentsByCriteria(array $classnames, int $start, int $count): ?Paginator
     {
         $criterias = array_merge(
             [
@@ -777,25 +802,23 @@ class ClassContentController extends AbstractRestController
         );
 
         $criterias['only_online'] = (boolean)$criterias['only_online'];
-        $preserveOrder = isset($criterias['preserve_order']) ? (boolean)$criterias['preserve_order'] : false;
+        $preserveOrder = isset($criterias['preserve_order']) && $criterias['preserve_order'];
 
         $order_infos = [
-            'column' => isset($criterias['order_by']) ? $criterias['order_by'] : '_modified',
-            'direction' => isset($criterias['order_direction']) ? $criterias['order_direction'] : 'desc',
+            'column' => $criterias['order_by'] ?? '_modified',
+            'direction' => $criterias['order_direction'] ?? 'desc',
         ];
 
         $pagination = ['start' => $start, 'limit' => $count];
 
-        unset($criterias['order_by']);
-        unset($criterias['order_direction']);
+        unset($criterias['order_by'], $criterias['order_direction']);
 
         $criterias['contentIds'] = array_filter(explode(',', $this->getRequest()->query->get('uids', '')));
 
-        unset($criterias['uids']);
-        unset($criterias['preserve_order']);
+        unset($criterias['uids'], $criterias['preserve_order']);
 
         $contents = $this->getEntityManager()
-            ->getRepository('BackBee\ClassContent\AbstractClassContent')
+            ->getRepository(AbstractClassContent::class)
             ->findContentsBySearch($classnames, $order_infos, $pagination, $criterias);
 
         if ($preserveOrder === true) {
@@ -816,7 +839,7 @@ class ClassContentController extends AbstractRestController
      * @return integer One of AbstractContent::$jsonFormats:
      *                 JSON_DEFAULT_FORMAT | JSON_DEFINITION_FORMAT | JSON_CONCISE_FORMAT | JSON_INFO_FORMAT
      */
-    private function getFormatParam()
+    private function getFormatParam(): int
     {
         $validFormats = array_keys(AbstractClassContent::$jsonFormats);
         $queryParamsKey = array_keys($this->getRequest()->query->all());
@@ -833,9 +856,15 @@ class ClassContentController extends AbstractRestController
      * @param Response $response   the response object
      * @param mixed    $collection collection from where we extract Content-Range data
      * @param integer  $start      the start value
+     *
+     * @throws Exception
      */
-    private function addContentRangeHeadersToResponse(Response $response, $collection, $start, $usePagination = true)
-    {
+    private function addContentRangeHeadersToResponse(
+        Response $response,
+        $collection,
+        int $start,
+        bool $usePagination = true
+    ): Response {
         $total = '*';
         if ($collection instanceof Paginator) {
             $resultCount = count($collection->getIterator());
@@ -852,114 +881,5 @@ class ClassContentController extends AbstractRestController
         $response->headers->set('Content-Range', "$start-$lastResult/" . $total);
 
         return $response;
-    }
-
-    /**
-     * @api               {get} /classcontent/:group/permissions Get permissions (ACL)
-     * @apiName           getPermissionsAction
-     * @apiGroup          ClassContent
-     * @apiVersion        0.2.0
-     *
-     * @apiPermission     ROLE_API_USER
-     *
-     * @apiError          NoAccessRight Invalid authentication information.
-     * @apiError          GroupNotFound No <strong>BackBee\\Security\\Group</strong> exists with uid <code>group</code>.
-     *
-     * @apiHeader {String} X-API-KEY User's public key.
-     * @apiHeader {String} X-API-SIGNATURE Api signature generated for the request.
-     *
-     * @apiParam {Number} group Group id.
-     *
-     * @apiSuccess {String} id Id of category.
-     * @apiSuccess {String} name  Name of category.
-     * @apiSuccess {Array} contents Contains every blocks which has current category name.
-     *
-     * @apiSuccessExample Success-Response:
-     * HTTP/1.1 200 OK
-     * {
-     *      "id": "article",
-     *      "name": "Article",
-     *      "contents": [
-     *          {
-     *              "visible": true,
-     *              "label": "Article",
-     *              "description": "An article contains a title, an author, an abstract, a primary image and a body",
-     *              "type": "Article/Article",
-     *              "thumbnail": "http://backbee-cms.local/resources/img/contents/Article/Article.png",
-     *              "rights": {
-     *                  "total": 0,
-     *                  "view": 0,
-     *                  "create": 0,
-     *                  "edit": 0,
-     *                  "delete": 0,
-     *                  "commit": 0,
-     *                  "publish": 0
-     *              }
-     *          }
-     *      ]
-     * }
-     */
-
-    /**
-     * Get permissions (ACL)
-     *
-     * @Rest\ParamConverter(name="group", id_name = "group", class="BackBee\Security\Group")
-     *
-     * @Rest\Security("is_fully_authenticated() & has_role('ROLE_API_USER')")
-     *
-     * @param Request $request
-     *
-     * @return JsonResponse
-     */
-    public function getPermissionsAction(Request $request)
-    {
-        $group = $request->attributes->get('group');
-        $aclManager = $this->getContainer()->get('security.acl_manager');
-        $parentClass = 'BackBee\ClassContent\AbstractClassContent';
-
-        $categories['parent'] = [
-            'class' => $parentClass,
-            'rights' => $aclManager->getPermissions($parentClass, $group),
-        ];
-
-        $allClassContentClassNames = $this->getClassContentManager()->getAllClassContentClassnames();
-
-        foreach ($this->getCategoryManager()->getCategories() as $id => $category) {
-
-            foreach ($category->getBlocks() as $key => $block) {
-
-                $className = AbstractClassContent::getClassnameByContentType($block->type);
-                $block->rights = $aclManager->getPermissions($className, $group);
-                $block->type = $className;
-
-                $allClassContentClassNames = array_diff($allClassContentClassNames, [$className]);
-            }
-
-            if (false === empty($category->getBlocks())) {
-
-                $categories['objects'][] = array_merge(['id' => $id], $category->jsonSerialize());
-            }
-        }
-
-        $otherCategory = new Category('Other');
-
-        foreach ($allClassContentClassNames as $class) {
-
-            $content = new $class();
-
-            if (false === $content->isElementContent()) {
-
-                if (null === $content->getProperty('name')) {
-
-                    $content->setProperty('name', $content->getContentType());
-                }
-
-                $otherCategory->addBlock($content);
-            }
-        }
-
-        $categories['objects'][] = array_merge(['id' => 'other'], $otherCategory->jsonSerialize());
-
-        return $this->createJsonResponse($categories, 200);
     }
 }

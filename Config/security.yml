@@ -32,6 +32,3 @@ encoders:
             algorithm: md5
             encode_as_base64: false
             iterations: 1
-
-acl:
-    connection: default

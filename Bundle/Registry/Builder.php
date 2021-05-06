@@ -21,8 +21,8 @@
 
 namespace BackBee\Bundle\Registry;
 
-use Symfony\Component\Security\Acl\Model\DomainObjectInterface;
 use BackBee\Bundle\Registry;
+use Symfony\Component\Security\Core\Util\ClassUtils;
 
 /**
  * @category    BackBee
@@ -173,17 +173,21 @@ class Builder
      */
     private function buildRegistryFromObject()
     {
-        if (!($this->entity instanceof DomainObjectInterface)) {
-            throw new \Exception('EntityRegistry have to implement DomainObjectInterface', 1);
-        }
         $this->classname = get_class($this->entity);
 
         $identifier = new Registry();
-        $this->registries[] = $identifier->setType($this->classname)->setKey('identifier')->setValue($this->entity->getObjectIdentifier());
+        $this->registries[] = $identifier
+            ->setType($this->classname)
+            ->setKey('identifier')
+            ->setValue(ClassUtils::getRealClass($this->entity).'('.$this->entity->getUid().')');
 
         foreach ($this->entity->getObjectProperties() as $key => $value) {
             $registry = new Registry();
-            $this->registries[] = $registry->setType($this->classname)->setKey($key)->setValue($value)->setScope($this->entity->getObjectIdentifier());
+            $this->registries[] = $registry
+                ->setType($this->classname)
+                ->setKey($key)
+                ->setValue($value)
+                ->setScope(ClassUtils::getRealClass($this->entity).'('.$this->entity->getUid().')');
         }
     }
 

@@ -26,8 +26,6 @@ use BackBee\ClassContent\Exception\InvalidContentTypeException;
 use BackBee\ClassContent\Exception\MalformedParameterException;
 use BackBee\ClassContent\Exception\UnknownPropertyException;
 use BackBee\Renderer\RenderableInterface;
-use BackBee\Security\Acl\Domain\ObjectIdentifiableInterface;
-
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Security\Core\Util\ClassUtils;
 
@@ -40,7 +38,7 @@ use Symfony\Component\Security\Core\Util\ClassUtils;
  * @author      c.rouillon <charles.rouillon@lp-digital.fr>
  * @ORM\MappedSuperclass
  */
-abstract class AbstractContent implements ObjectIdentifiableInterface, RenderableInterface, \JsonSerializable
+abstract class AbstractContent implements RenderableInterface, \JsonSerializable
 {
     /**
      * BackBee's class content classname must be prefixed by this.
@@ -172,10 +170,10 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
      * @var array
      */
     public static $jsonFormats = [
-        'default'    => self::JSON_DEFAULT_FORMAT,
+        'default' => self::JSON_DEFAULT_FORMAT,
         'definition' => self::JSON_DEFINITION_FORMAT,
-        'concise'    => self::JSON_CONCISE_FORMAT,
-        'info'       => self::JSON_INFO_FORMAT,
+        'concise' => self::JSON_CONCISE_FORMAT,
+        'info' => self::JSON_INFO_FORMAT,
     ];
 
     /**
@@ -227,11 +225,13 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
     public function __get($var)
     {
         if ($this->getContentInstance() instanceof ContentSet) {
-            throw new UnknownPropertyException(sprintf(
-                'Unknown property %s in %s.',
-                $var,
-                ClassUtils::getRealClass($this->getContentInstance())
-            ));
+            throw new UnknownPropertyException(
+                sprintf(
+                    'Unknown property %s in %s.',
+                    $var,
+                    ClassUtils::getRealClass($this->getContentInstance())
+                )
+            );
         }
 
         return $this->getData($var);
@@ -249,11 +249,13 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
     public function __set($var, $value)
     {
         if ($this->getContentInstance() instanceof ContentSet || !isset($this->_data[$var])) {
-            throw new UnknownPropertyException(sprintf(
-                'Unknown property %s in %s.',
-                $var,
-                ClassUtils::getRealClass($this->getContentInstance())
-            ));
+            throw new UnknownPropertyException(
+                sprintf(
+                    'Unknown property %s in %s.',
+                    $var,
+                    ClassUtils::getRealClass($this->getContentInstance())
+                )
+            );
         }
 
         $values = is_array($value) ? $value : array($value);
@@ -308,11 +310,13 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
     public function __isset($var)
     {
         if ($this->getContentInstance() instanceof ContentSet) {
-            throw new UnknownPropertyException(sprintf(
-                'Unknown property %s in %s.',
-                $var,
-                ClassUtils::getRealClass($this->getContentInstance())
-            ));
+            throw new UnknownPropertyException(
+                sprintf(
+                    'Unknown property %s in %s.',
+                    $var,
+                    ClassUtils::getRealClass($this->getContentInstance())
+                )
+            );
         }
 
         return array_key_exists($var, $this->_data) && 0 < count($this->_data[$var]);
@@ -328,11 +332,13 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
     public function __unset($var)
     {
         if ($this->getContentInstance() instanceof ContentSet) {
-            throw new UnknownPropertyException(sprintf(
-                'Unknown property %s in %s.',
-                $var,
-                ClassUtils::getRealClass($this->getContentInstance())
-            ));
+            throw new UnknownPropertyException(
+                sprintf(
+                    'Unknown property %s in %s.',
+                    $var,
+                    ClassUtils::getRealClass($this->getContentInstance())
+                )
+            );
         }
 
         if ($this->__isset($var)) {
@@ -511,7 +517,9 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
     public function setParam($key, $value = null)
     {
         if (!$this->hasParam($key)) {
-            throw new \InvalidArgumentException(sprintf('Cannot set %s as parameter cause this key does not exist.', $key));
+            throw new \InvalidArgumentException(
+                sprintf('Cannot set %s as parameter cause this key does not exist.', $key)
+            );
         }
 
         if (is_object($value)) {
@@ -529,12 +537,14 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
                 )
             )
         ) {
-            throw new \InvalidArgumentException(sprintf(
-                'Cannot replace %s\'s value, %s expected and %s given.',
-                $key,
-                gettype($currentValue),
-                gettype($value)
-            ));
+            throw new \InvalidArgumentException(
+                sprintf(
+                    'Cannot replace %s\'s value, %s expected and %s given.',
+                    $key,
+                    gettype($currentValue),
+                    gettype($value)
+                )
+            );
         }
 
         if (null === $value) {
@@ -661,9 +671,9 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
     public function isElementContent()
     {
         return false !== strpos(
-            ClassUtils::getRealClass($this->getContentInstance()),
-            self::CLASSCONTENT_BASE_NAMESPACE.'Element\\'
-        );
+                ClassUtils::getRealClass($this->getContentInstance()),
+                self::CLASSCONTENT_BASE_NAMESPACE . 'Element\\'
+            );
     }
 
     /**
@@ -716,7 +726,12 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
                 return false;
             }
 
-            $acceptArray = array_filter($this->_accept, function($item) { return '!' !== substr($item, 0, 1); });
+            $acceptArray = array_filter(
+                $this->_accept,
+                function ($item) {
+                    return '!' !== substr($item, 0, 1);
+                }
+            );
         } else {
             if (null === $var) {
                 return false;
@@ -771,7 +786,7 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
     protected function setOptions($options = null)
     {
         if (null !== $options) {
-            $options = (array) $options;
+            $options = (array)$options;
 
             if (isset($options['label'])) {
                 $this->setLabel($options['label']);
@@ -808,7 +823,8 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
     /**
      * Adds a subcontent to the colection.
      *
-     * @param  \BackBee\ClassContent\AbstractClassContent $value
+     * @param \BackBee\ClassContent\AbstractClassContent $value
+     *
      * @return string  the unique identifier of the add subcontent
      * @codeCoverageIgnore
      */
@@ -821,64 +837,11 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
      * Removes the association with subcontents of the element $var.
      *
      * @param string $var
+     *
      * @codeCoverageIgnore
      */
     protected function _removeSubcontent($var)
     {
-    }
-
-    /**
-     * Returns a unique identifier for this domain object.
-     *
-     * @return string
-     *
-     * @see \BackBee\Security\Acl\Domain\IObjectIdentifiable
-     * @codeCoverageIgnore
-     */
-    public function getObjectIdentifier()
-    {
-        return $this->getType().'('.$this->getIdentifier().')';
-    }
-
-    /**
-     * Returns the unique identifier for this object.
-     *
-     * @return string
-     *
-     * @see \BackBee\Security\Acl\Domain\IObjectIdentifiable
-     * @codeCoverageIgnore
-     */
-    public function getIdentifier()
-    {
-        return $this->getUid();
-    }
-
-    /**
-     * Returns the PHP class name of the object.
-     *
-     * @return string
-     *
-     * @see \BackBee\Security\Acl\Domain\IObjectIdentifiable
-     * @codeCoverageIgnore
-     */
-    public function getType()
-    {
-        return ClassUtils::getRealClass($this);
-    }
-
-    /**
-     * Checks for an explicit objects equality.
-     *
-     * @param  \BackBee\Security\Acl\Domain\ObjectIdentifiableInterface $identity
-     *
-     * @return Boolean
-     *
-     * @see \BackBee\Security\Acl\Domain\IObjectIdentifiable
-     * @codeCoverageIgnore
-     */
-    public function equals(ObjectIdentifiableInterface $identity)
-    {
-        return ($this->getType() === $identity->getType() && $this->getIdentifier() === $identity->getIdentifier());
     }
 
     /**
@@ -890,7 +853,7 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
      */
     public function getContentType()
     {
-        return str_replace([self::CLASSCONTENT_BASE_NAMESPACE, '\\'], ['', '/'], $this->getType());
+        return str_replace([self::CLASSCONTENT_BASE_NAMESPACE, '\\'], ['', '/'], ClassUtils::getRealClass($this));
     }
 
     /**
@@ -918,11 +881,13 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
             if ($this->getContentInstance() instanceof ContentSet) {
                 return;
             } else {
-                throw new UnknownPropertyException(sprintf(
-                    'Unknown property %s in %s.',
-                    $var,
-                    ClassUtils::getRealClass($this)
-                ));
+                throw new UnknownPropertyException(
+                    sprintf(
+                        'Unknown property %s in %s.',
+                        $var,
+                        ClassUtils::getRealClass($this)
+                    )
+                );
             }
         }
 
@@ -949,7 +914,7 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
                     throw new ClassNotFoundException(sprintf('Unknown class content %s.', $type), 0, $e);
                 }
 
-                $value = (null !== $value) ? $value : md5($this->getUid().$var);
+                $value = (null !== $value) ? $value : md5($this->getUid() . $var);
 
                 $data[] = $this->getContentByDataValue($type, $value);
             } else {
@@ -1135,7 +1100,11 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
      */
     final public function getDefaultImageName()
     {
-        return str_replace([self::CLASSCONTENT_BASE_NAMESPACE, NAMESPACE_SEPARATOR], ['', '/'], get_class($this->getContentInstance())).'.png';
+        return str_replace(
+                [self::CLASSCONTENT_BASE_NAMESPACE, NAMESPACE_SEPARATOR],
+                ['', '/'],
+                get_class($this->getContentInstance())
+            ) . '.png';
     }
 
     /**
@@ -1201,25 +1170,25 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
     public function jsonSerialize($format = self::JSON_DEFAULT_FORMAT)
     {
         $data = [
-            'uid'        => $this->_uid,
-            'label'      => $this->_label,
-            'type'       => $this->getContentType(),
-            'state'      => $this->_state,
-            'created'    => $this->_created->getTimestamp(),
-            'modified'   => $this->_modified->getTimestamp(),
-            'revision'   => $this->_revision,
+            'uid' => $this->_uid,
+            'label' => $this->_label,
+            'type' => $this->getContentType(),
+            'state' => $this->_state,
+            'created' => $this->_created->getTimestamp(),
+            'modified' => $this->_modified->getTimestamp(),
+            'revision' => $this->_revision,
             'parameters' => $this->getAllParams(),
-            'accept'     => array_map(
+            'accept' => array_map(
                 function ($classname) {
                     return str_replace(NAMESPACE_SEPARATOR, '/', $classname);
                 },
                 self::getShortClassname($this->getAccept())
             ),
-            'minentry'   => $this->getMinEntry(),
-            'maxentry'   => $this->getMaxEntry(),
-            'elements'   => $this->computeElementsToJson($this->getData()),
+            'minentry' => $this->getMinEntry(),
+            'maxentry' => $this->getMaxEntry(),
+            'elements' => $this->computeElementsToJson($this->getData()),
             'has_elements' => count($this->getData()) === 0 ? false : true,
-            'extra'      => [],
+            'extra' => [],
         ];
 
         if (0 === count($data['parameters'])) {
@@ -1243,7 +1212,7 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
             $result[$key] = null;
             if ($element instanceof AbstractContent) {
                 $result[$key] = [
-                    'uid'  => $element->getUid(),
+                    'uid' => $element->getUid(),
                     'type' => $element->getContentType(),
                 ];
             } elseif (is_scalar($element)) {
@@ -1291,14 +1260,14 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
     /**
      * Returns the sort classname of the given $classname.
      *
-     * @param  mixed $classname A classname or an AbstractClassContent instance.
+     * @param mixed $classname A classname or an AbstractClassContent instance.
      *
      * @return string|null      The short classname if found, NULL otherwise.
      */
     public static function getShortClassname($classname)
     {
         if (is_array($classname)) {
-            return  array_map(['BackBee\ClassContent\AbstractContent', 'getShortClassname'], $classname);
+            return array_map(['BackBee\ClassContent\AbstractContent', 'getShortClassname'], $classname);
         }
 
         if (in_array($classname, ['scalar', 'array'])) {
@@ -1318,20 +1287,20 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
             );
         }
 
-        return ($isExcluded ? '!' : '').str_replace(self::CLASSCONTENT_BASE_NAMESPACE, '', $classname);
+        return ($isExcluded ? '!' : '') . str_replace(self::CLASSCONTENT_BASE_NAMESPACE, '', $classname);
     }
 
     /**
      * Returns the full classname of the given $classname.
      *
-     * @param  mixed $classname A classname or an AbstractClassContent instance.
+     * @param mixed $classname A classname or an AbstractClassContent instance.
      *
      * @return string|null      The full classname if found, NULL otherwise.
      */
     public static function getFullClassname($classname)
     {
         if (is_array($classname)) {
-            return  array_map(['BackBee\ClassContent\AbstractContent', 'getFullClassname'], $classname);
+            return array_map(['BackBee\ClassContent\AbstractContent', 'getFullClassname'], $classname);
         }
 
         $isExcluded = self::isExcludedClassname($classname);
@@ -1339,10 +1308,13 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
         try {
             class_exists($classname);
         } catch (ClassNotFoundException $ex) {
-            return self::onUnknownClassname($classname.' is not a short classname of an AbstractClassContent instance.', $ex);
+            return self::onUnknownClassname(
+                $classname . ' is not a short classname of an AbstractClassContent instance.',
+                $ex
+            );
         }
 
-        return ($isExcluded ? '!' : '').$classname;
+        return ($isExcluded ? '!' : '') . $classname;
     }
 
     /**
@@ -1352,7 +1324,7 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
      * by reference and will be changed to the corresponding fully namespaced
      * class name string.
      *
-     * @param  mixed $classname          A classname or an AbstractClassContent instance.
+     * @param mixed $classname           A classname or an AbstractClassContent instance.
      *                                   $classname will be completed with self::CLASSCONTENT_BASE_NAMESPACE
      *                                   if need.
      *
@@ -1365,7 +1337,9 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
 
         if (is_object($classname)) {
             if (!$classname instanceof AbstractClassContent) {
-                throw new \InvalidArgumentException('First parameter must be a string or an AbstractClassContent object.');
+                throw new \InvalidArgumentException(
+                    'First parameter must be a string or an AbstractClassContent object.'
+                );
             }
             $classname = ClassUtils::getRealClass($classname);
         } elseif ('!' === substr($classname, 0, 1)) {
@@ -1375,7 +1349,7 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
 
         $classname = ltrim($classname, NAMESPACE_SEPARATOR);
         if (0 !== strpos($classname, self::CLASSCONTENT_BASE_NAMESPACE)) {
-            $classname = self::CLASSCONTENT_BASE_NAMESPACE.$classname;
+            $classname = self::CLASSCONTENT_BASE_NAMESPACE . $classname;
         }
 
         return $isExcluded;
@@ -1384,8 +1358,8 @@ abstract class AbstractContent implements ObjectIdentifiableInterface, Renderabl
     /**
      * On an unknown class content classname, raises an exception or return NULL depending on self::$ignoreUnknownClassname.
      *
-     * @param  string $message                   The message of the raised exception.
-     * @param  ClassNotFoundException $exception Optional, the previous exception if provided.
+     * @param string                 $message   The message of the raised exception.
+     * @param ClassNotFoundException $exception Optional, the previous exception if provided.
      *
      * @return null
      * @throws \InvalidArgumentException         Raises if self::$ignoreUnknownClassname is set to TRUE.

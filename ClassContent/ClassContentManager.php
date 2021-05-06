@@ -388,7 +388,13 @@ class ClassContentManager
                 ->getRevision($content, (int) $revision);
 
         if (null === $source) {
-            throw new \InvalidArgumentException(sprintf('Unknown revision %d for content %s.', $revision, $content->getObjectIdentifier()));
+            throw new \InvalidArgumentException(
+                sprintf(
+                    'Unknown revision %d for content %s.',
+                    $revision,
+                    ClassUtils::getRealClass($content).'('.$content->getUid().')'
+                )
+            );
         }
 
         $token = $this->token ? : $this->app->getBBUserToken();

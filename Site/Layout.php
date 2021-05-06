@@ -22,11 +22,9 @@
 namespace BackBee\Site;
 
 use BackBee\Exception\InvalidArgumentException;
-use BackBee\Security\Acl\Domain\AbstractObjectIdentifiable;
 use BackBee\Util\Numeric;
 use Doctrine\Common\Collections\ArrayCollection;
 use JMS\Serializer\Annotation as Serializer;
-
 use Doctrine\ORM\Mapping as ORM;
 
 /**
@@ -61,7 +59,7 @@ use Doctrine\ORM\Mapping as ORM;
  *
  * @Serializer\ExclusionPolicy("all")
  */
-class Layout extends AbstractObjectIdentifiable
+class Layout
 {
     /**
      * The unique identifier.

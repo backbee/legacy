@@ -23,7 +23,6 @@ parameters:
     # false:  always ignore class content unknown
     # debug: throw an exception on class content unknown if debug mode is activated
     bbapp.classcontent.exception_on_unknown_classname: true
-
     session.handler.pdo.config:
         db_table: 'session'
         db_id_col: 'session_id'
@@ -43,7 +42,7 @@ services:
 
     event.dispatcher:
         class: BackBee\Event\Dispatcher
-        arguments: [ '@bbapp', @config ]
+        arguments: [ '@bbapp', '@config' ]
         tags:
             - { name: "dumpable", dispatch_event: false }
     ed:
@@ -99,7 +98,6 @@ services:
     keywordbuilder:
         class: BackBee\NestedNode\Builder\KeywordBuilder
         arguments: [ '@em' ]
-
 
     bundle.loader:
         class: BackBee\Bundle\BundleLoader
@@ -277,11 +275,11 @@ services:
         class: Symfony\Component\Validator\ConstraintValidatorFactory
 
     nestednode.page_listener:
-        arguments: [ @bbapp ]
+        arguments: [ '@bbapp' ]
         class: BackBee\Event\Listener\PageListener
 
     nestednode.metadata.resolver:
         class: BackBee\MetaData\MetaDataResolver
         calls:
-            - [ setDefinitionsFromConfig, [ @config ] ]
-            - [ setEntityManager, [ @em ] ]
+            - [ setDefinitionsFromConfig, [ '@config' ] ]
+            - [ setEntityManager, [ '@em' ] ]

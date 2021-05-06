@@ -23,7 +23,7 @@ namespace BackBee\Bundle\Registry;
 
 use Doctrine\ORM\EntityRepository;
 use Doctrine\ORM\Query\ResultSetMapping;
-use Symfony\Component\Security\Acl\Model\DomainObjectInterface;
+use Symfony\Component\Security\Core\Util\ClassUtils;
 
 /**
  * @category    BackBee
@@ -79,7 +79,10 @@ class Repository extends EntityRepository
      */
     public function removeEntity($entity)
     {
-        $registries = $this->findRegistriesEntityById(get_class($entity), $entity->getObjectIdentifier());
+        $registries = $this->findRegistriesEntityById(
+            get_class($entity),
+            ClassUtils::getRealClass($entity).'('.$entity->getUid().')'
+        );
 
         foreach ($registries as $registry) {
             $this->remove($registry);
@@ -90,8 +93,8 @@ class Repository extends EntityRepository
     {
         $result = $this->_em->getConnection()->executeQuery(sprintf(
             'SELECT `key`, `value`, `scope` FROM registry WHERE `key` = "%s" AND `scope` = "%s"',
-             $id,
-             $scope
+            $id,
+            $scope
         ))->fetch();
 
         $registry = null;
@@ -114,7 +117,8 @@ class Repository extends EntityRepository
     {
         $sql = 'SELECT * FROM registry AS r WHERE (r.type = :identifier OR r.scope = :identifier) AND ((r.key = "identifier" AND r.value = :id) OR (r.scope = :id))';
         $query = $this->_em->createNativeQuery($sql, $this->getResultSetMapping());
-        $query->setParameters(array('identifier' => $identifier,
+        $query->setParameters(
+            array('identifier' => $identifier,
             'id' => $id,
             )
         );
@@ -204,7 +208,10 @@ class Repository extends EntityRepository
 
     public function persist($entity)
     {
-        if ($entity instanceof DomainObjectInterface && $entity instanceof RegistryEntityInterface && null === $entity->getObjectIdentifier()) {
+        if (
+            $entity instanceof RegistryEntityInterface &&
+            null === ClassUtils::getRealClass($entity).'('.$entity->getUid().')'
+        ) {
             if (!$this->last_inserted_id) {
                 $this->last_inserted_id = $this->getLastInsertedId();
             }

@@ -22,8 +22,6 @@
 namespace BackBee\Site;
 
 use BackBee\Installer\Annotation as BB;
-use BackBee\Security\Acl\Domain\AbstractObjectIdentifiable;
-
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as Serializer;
@@ -49,7 +47,7 @@ use JMS\Serializer\Annotation as Serializer;
  *
  * @Serializer\ExclusionPolicy("all")
  */
-class Site extends AbstractObjectIdentifiable
+class Site
 {
     /**
      * The unique identifier of this website.

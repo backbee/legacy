@@ -24,9 +24,7 @@ namespace BackBee\NestedNode;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as Serializer;
-
 use BackBee\Exception\InvalidArgumentException;
-use BackBee\Security\Acl\Domain\AbstractObjectIdentifiable;
 use BackBee\Util\Numeric;
 
 /**
@@ -46,7 +44,7 @@ use BackBee\Util\Numeric;
  * @ORM\MappedSuperclass
  * @Serializer\ExclusionPolicy("all")
  */
-abstract class AbstractNestedNode extends AbstractObjectIdentifiable
+abstract class AbstractNestedNode
 {
     /**
      * Unique identifier of the node.

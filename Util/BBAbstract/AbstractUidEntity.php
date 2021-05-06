@@ -22,7 +22,6 @@
 namespace BackBee\Util\BBAbstract;
 
 use Doctrine\ORM\Mapping as ORM;
-use Symfony\Component\Security\Acl\Model\DomainObjectInterface;
 
 /**
  * @category    BackBee
@@ -30,7 +29,7 @@ use Symfony\Component\Security\Acl\Model\DomainObjectInterface;
  * @copyright   Lp digital system
  * @author      Nicolas Dufreche <nicolas.dufreche@lp-digital.fr>
  */
-abstract class AbstractUidEntity implements DomainObjectInterface
+abstract class AbstractUidEntity
 {
     /**
      * @var string
@@ -81,15 +80,5 @@ abstract class AbstractUidEntity implements DomainObjectInterface
     public function isNew()
     {
         return $this->_is_new;
-    }
-
-    /**
-     * @codeCoverageIgnore
-     *
-     * @return type
-     */
-    public function getObjectIdentifier()
-    {
-        return $this->_uid;
     }
 }

@@ -52,7 +52,6 @@ class SecurityContext extends sfSecurityContext
     private $authmanager;
     private $authproviders;
     private $userproviders;
-    private $aclprovider;
     private $logout_listener;
     private $config;
     private $logout_listener_added = false;
@@ -82,7 +81,6 @@ class SecurityContext extends sfSecurityContext
 
         $this->createEncoderFactory($securityConfig);
         $this->createProviders($securityConfig);
-        $this->createACLProvider($securityConfig);
         $this->createFirewallMap($securityConfig);
         $this->registerFirewall();
 
@@ -180,16 +178,6 @@ class SecurityContext extends sfSecurityContext
         }
 
         return $listeners;
-    }
-
-    /**
-     * @codeCoverageIgnore
-     *
-     * @return \Symfony\Component\Security\Acl\Dbal\MutableAclProvider
-     */
-    public function getACLProvider()
-    {
-        return $this->aclprovider;
     }
 
     public function createProviders($config)
@@ -345,30 +333,6 @@ class SecurityContext extends sfSecurityContext
         $firewalls = (array) $config['firewalls'];
         foreach ($firewalls as $name => $firewall) {
             $this->createFirewall($name, $firewall);
-        }
-
-        return $this;
-    }
-
-    private function createACLProvider($config)
-    {
-        if (true === array_key_exists('acl', $config) && null !== $this->getApplication()->getEntityManager()) {
-            if (true === isset($config['acl']['connection']) && 'default' === $config['acl']['connection']) {
-                if (false === $this->application->getContainer()->has('security.acl_provider')) {
-                    $this->aclprovider = new \Symfony\Component\Security\Acl\Dbal\MutableAclProvider(
-                        $this->getApplication()->getEntityManager()->getConnection(),
-                        new \Symfony\Component\Security\Acl\Domain\PermissionGrantingStrategy(),
-                        array(
-                            'class_table_name'         => 'acl_classes',
-                            'entry_table_name'         => 'acl_entries',
-                            'oid_table_name'           => 'acl_object_identities',
-                            'oid_ancestors_table_name' => 'acl_object_identity_ancestors',
-                            'sid_table_name'           => 'acl_security_identities',
-                    ));
-                } else {
-                    $this->aclprovider = $this->application->getContainer()->get('security.acl_provider');
-                }
-            }
         }
 
         return $this;

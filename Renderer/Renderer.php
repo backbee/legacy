@@ -35,6 +35,7 @@ use BackBee\Util\File\File;
 use BackBee\Util\StringUtils;
 
 use Symfony\Component\HttpFoundation\ParameterBag;
+use Symfony\Component\Security\Core\Util\ClassUtils;
 
 /**
  * Renderer engine class; able to manage multiple template engine.
@@ -278,17 +279,18 @@ class Renderer extends AbstractRenderer implements DumpableServiceInterface, Dum
 
             foreach ($values as $value) {
                 if ($value instanceof AbstractClassContent) {
-                    if (!$value->isLoaded()) {
-                        // try to load subcontent
-                        if (null !== $subcontent = $this->getApplication()
-                                ->getEntityManager()
-                                ->getRepository(\Symfony\Component\Security\Core\Util\ClassUtils::getRealClass($value))
-                                ->load($value, $this->getRenderer()->getApplication()->getBBUserToken())) {
-                            $value = $subcontent;
-                        }
+                    // try to load subcontent
+                    if (!$value->isLoaded() && null !== $subcontent = $this->getApplication()
+                            ->getEntityManager()
+                            ->getRepository(ClassUtils::getRealClass($value))
+                            ->load($value, $this->getRenderer()->getApplication()->getBBUserToken())) {
+                        $value = $subcontent;
                     }
 
-                    if ($element->equals($value)) {
+                    if (
+                        ClassUtils::getRealClass($element) === ClassUtils::getRealClass($value) &&
+                        $element->getUid() === $value->getUid()
+                    ) {
                         $this->__currentelement = $key;
                         $this->__object = $parent;
                         $this->_parentuid = $parent->getUid();

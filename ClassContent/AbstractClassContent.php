@@ -21,13 +21,17 @@
 
 namespace BackBee\ClassContent;
 
-use Doctrine\Common\Collections\ArrayCollection;
-use Symfony\Component\Security\Core\Util\ClassUtils;
-use BackBee\ClassContent\Exception\ClassContentException;
+use ArrayObject;
 use BackBee\AutoLoader\Exception\ClassNotFoundException;
+use BackBee\ClassContent\Exception\ClassContentException;
+use BackBee\ClassContent\Exception\RevisionConflictedException;
+use BackBee\ClassContent\Exception\RevisionMissingException;
+use BackBee\ClassContent\Exception\RevisionUptodateException;
+use BackBee\ClassContent\Exception\UnknownPropertyException;
 use BackBee\NestedNode\Page;
-
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
+use Symfony\Component\Security\Core\Util\ClassUtils;
 
 /**
  * Abstract class for content object in BackBee.
@@ -87,7 +91,7 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * The many to many association between this content and its subcontent.
      *
-     * @var \Doctrine\Common\Collections\ArrayCollection
+     * @var ArrayCollection
      * @ORM\ManyToMany(targetEntity="BackBee\ClassContent\AbstractClassContent", inversedBy="_parentcontent", cascade={"persist", "detach", "merge", "refresh"}, fetch="EXTRA_LAZY")
      * @ORM\JoinTable(name="content_has_subcontent",
      *     joinColumns={@ORM\JoinColumn(name="parent_uid", referencedColumnName="uid")},
@@ -99,7 +103,7 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * The main nested node (page).
      *
-     * @var \BackBee\NestedNode\Page
+     * @var Page
      * @ORM\ManyToOne(targetEntity="BackBee\NestedNode\Page", fetch="EXTRA_LAZY")
      * @ORM\JoinColumn(name="node_uid", referencedColumnName="uid")
      */
@@ -108,7 +112,7 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * The many to many association between this content and its parent content.
      *
-     * @var \Doctrine\Common\Collections\ArrayCollection
+     * @var ArrayCollection
      * @ORM\ManyToMany(targetEntity="BackBee\ClassContent\AbstractClassContent", mappedBy="_subcontent", fetch="EXTRA_LAZY")
      */
     protected $_parentcontent;
@@ -116,7 +120,7 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * The revisions of the content.
      *
-     * @var \Doctrine\Common\Collections\ArrayCollection
+     * @var ArrayCollection
      * @ORM\OneToMany(targetEntity="BackBee\ClassContent\Revision", mappedBy="_content", fetch="EXTRA_LAZY")
      * @ORM\OrderBy({"_revision" = "DESC"})
      */
@@ -125,7 +129,7 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * The indexed values of elements.
      *
-     * @var \Doctrine\Common\Collections\ArrayCollection
+     * @var ArrayCollection
      * @ORM\OneToMany(targetEntity="BackBee\ClassContent\Indexation", mappedBy="_content", cascade={"all"}, fetch="EXTRA_LAZY")
      */
     protected $_indexation;
@@ -140,7 +144,7 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * The optionnal personnal draft of this content.
      *
-     * @var \BackBee\ClassContent\Revision
+     * @var Revision
      */
     protected $draft;
 
@@ -182,7 +186,7 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * Returns the associated page of the content if exists.
      *
-     * @return \BackBee\NestedNode\Page|NULL
+     * @return Page|NULL
      * @codeCoverageIgnore
      */
     public function getMainNode()
@@ -193,9 +197,9 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * Set the main page to this content.
      *
-     * @param \BackBee\NestedNode\Page $node
+     * @param Page $node
      *
-     * @return \BackBee\ClassContent\AbstractClassContent the current instance
+     * @return AbstractClassContent the current instance
      * @codeCoverageIgnore
      */
     public function setMainNode(Page $node = null)
@@ -208,7 +212,7 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * Returns the parent collection of the content if exists.
      *
-     * @return \Doctrine\Common\Collections\ArrayCollection|NULL
+     * @return ArrayCollection|NULL
      * @codeCoverageIgnore
      */
     public function getParentContent()
@@ -219,7 +223,7 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * Returns the collection of the subcontent if exists.
      *
-     * @return \Doctrine\Common\Collections\ArrayCollection|NULL
+     * @return ArrayCollection|NULL
      * @codeCoverageIgnore
      */
     public function getSubcontent()
@@ -230,7 +234,7 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * Returns the collection of revisions of the content.
      *
-     * @return \Doctrine\Common\Collections\ArrayCollection
+     * @return ArrayCollection
      * @codeCoverageIgnore
      */
     public function getRevisions()
@@ -241,9 +245,9 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * Add a new revision to the collection.
      *
-     * @param \BackBee\ClassContent\Revision $revision
+     * @param Revision $revision
      *
-     * @return \BackBee\ClassContent\AbstractClassContent the current instance
+     * @return AbstractClassContent the current instance
      * @codeCoverageIgnore
      */
     public function addRevision(Revision $revision)
@@ -256,7 +260,7 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * Returns the collection of indexed values.
      *
-     * @return \Doctrine\Common\Collections\ArrayCollection
+     * @return ArrayCollection
      * @codeCoverageIgnore
      */
     public function getIndexation()
@@ -267,7 +271,7 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * Returns the user draft of this content if exists.
      *
-     * @return \BackBee\ClassContent\Revision The current draft if exists, NULL otherwise
+     * @return Revision The current draft if exists, NULL otherwise
      * @codeCoverageIgnore
      */
     public function getDraft()
@@ -278,7 +282,7 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * Unsets current user draft.
      *
-     * @return \BackBee\ClassContent\AbstractClassContent the current instance
+     * @return AbstractClassContent the current instance
      * @codeCoverageIgnore
      */
     public function releaseDraft()
@@ -291,9 +295,9 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * Associates an user's draft to this content.
      *
-     * @param \BackBee\ClassContent\Revision $draft
+     * @param Revision $draft
      *
-     * @return \BackBee\ClassContent\AbstractClassContent the current instance
+     * @return AbstractClassContent the current instance
      * @codeCoverageIgnore
      */
     public function setDraft(Revision $draft = null)
@@ -306,10 +310,10 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * Prepares to commit an user's draft data for current content.
      *
-     * @return \BackBee\ClassContent\AbstractClassContent                         the current instance
-     * @throws \BackBee\ClassContent\Exception\RevisionMissingException    Occurs if none draft is defined
-     * @throws \BackBee\ClassContent\Exception\RevisionConflictedException Occurs if the revision is conlicted
-     * @throws \BackBee\ClassContent\Exception\RevisionUptodateException   Occurs if the revision is already up to date
+     * @return AbstractClassContent                         the current instance
+     * @throws RevisionMissingException    Occurs if none draft is defined
+     * @throws RevisionConflictedException Occurs if the revision is conlicted
+     * @throws RevisionUptodateException   Occurs if the revision is already up to date
      */
     public function prepareCommitDraft()
     {
@@ -333,8 +337,7 @@ abstract class AbstractClassContent extends AbstractContent
 
                 $this->setRevision($revision->getRevision())
                     ->setState(AbstractClassContent::STATE_NORMAL)
-                    ->addRevision($revision)
-                ;
+                    ->addRevision($revision);
 
                 return $this;
 
@@ -342,7 +345,9 @@ abstract class AbstractClassContent extends AbstractContent
                 throw new Exception\RevisionConflictedException('Content is in conflict, please resolve or revert it');
         }
 
-        throw new Exception\RevisionUptodateException(sprintf('Content can not be commited (state : %s)', $revision->getState()));
+        throw new Exception\RevisionUptodateException(
+            sprintf('Content can not be commited (state : %s)', $revision->getState())
+        );
     }
 
     /**
@@ -372,9 +377,9 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * Alternative recursive clone method, created because of problems related to doctrine clone method.
      *
-     * @param \BackBee\NestedNode\Page $originPage
+     * @param Page $originPage
      *
-     * @return \BackBee\ClassContent\ContentSet
+     * @return ContentSet
      */
     public function createClone(Page $originPage = null)
     {
@@ -407,7 +412,8 @@ abstract class AbstractClassContent extends AbstractContent
 
                     if ('scalar' === $type) {
                         $decode = json_decode($value, true);
-                        $clone->$key = (JSON_ERROR_NONE === json_last_error()) ? ((null === $decode) ? $value : $decode) : $value;
+                        $clone->$key = (JSON_ERROR_NONE === json_last_error(
+                            )) ? ((null === $decode) ? $value : $decode) : $value;
                     } elseif ('array' !== $type) {
                         foreach ($this->_subcontent as $subcontent) {
                             if ($subcontent->getUid() == $value) {
@@ -430,7 +436,7 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * Returns the content revision.
      *
-     * @return \BackBee\ClassContent\AbstractClassContent
+     * @return AbstractClassContent
      * @codeCoverageIgnore
      */
     protected function getContentInstance()
@@ -451,14 +457,14 @@ abstract class AbstractClassContent extends AbstractContent
     protected function setOptions($options = null)
     {
         if (null !== $options) {
-            $options = (array) $options;
+            $options = (array)$options;
 
             if (isset($options['label'])) {
                 $this->_label = $options['label'];
             }
 
             if (isset($options['default'])) {
-                $options['default'] = (array) $options['default'];
+                $options['default'] = (array)$options['default'];
                 foreach ($options['default'] as $var => $value) {
                     $this->_data[$var] = array();
                     $this->_maxentry[$var] = 1;
@@ -514,7 +520,7 @@ abstract class AbstractClassContent extends AbstractContent
 
             $values = [];
             if (is_array($options) && array_key_exists('default', $options)) {
-                $values = (array) $options['default'];
+                $values = (array)$options['default'];
 
                 if ('scalar' !== $type) {
                     foreach ($values as &$value) {
@@ -569,7 +575,7 @@ abstract class AbstractClassContent extends AbstractContent
      * @param string $type the type to accept
      * @param string $var  the element
      *
-     * @return \BackBee\ClassContent\AbstractClassContent The current instance
+     * @return AbstractClassContent The current instance
      */
     protected function _addAcceptedType($type, $var = null)
     {
@@ -581,7 +587,7 @@ abstract class AbstractClassContent extends AbstractContent
             $this->_accept[$var] = array();
         }
 
-        $types = (array) $type;
+        $types = (array)$type;
         foreach ($types as $type) {
             if ('scalar' !== $type && 'array' !== $type) {
                 $type = self::getShortClassname($type);
@@ -598,7 +604,7 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * Adds a subcontent to the collection.
      *
-     * @param \BackBee\ClassContent\AbstractClassContent $value
+     * @param AbstractClassContent $value
      *
      * @return string the unique identifier of the add subcontent
      */
@@ -668,8 +674,8 @@ abstract class AbstractClassContent extends AbstractContent
      * @param string $var   The name of the element
      * @param mixed  $value The value to set
      *
-     * @return \BackBee\ClassContent\AbstractClassContent The current instance content
-     * @throws \BackBee\ClassContent\Exception\UnknownPropertyException Occurs when $var does not match an element
+     * @return AbstractClassContent The current instance content
+     * @throws UnknownPropertyException Occurs when $var does not match an element
      * @codeCoverageIgnore
      */
     public function __set($var, $value)
@@ -694,6 +700,7 @@ abstract class AbstractClassContent extends AbstractContent
      * Magical function to unset an element.
      *
      * @param string $var The name of the element to unset
+     *
      * @return boolean Returns TRUE if $var is unsetted
      * @codeCoverageIgnore
      */
@@ -800,7 +807,9 @@ abstract class AbstractClassContent extends AbstractContent
      */
     public function acceptSubcontent($var)
     {
-        return (null !== $this->getDraft()) ? $this->getDraft()->acceptSubcontent($var) : parent::acceptSubcontent($var);
+        return (null !== $this->getDraft()) ? $this->getDraft()->acceptSubcontent($var) : parent::acceptSubcontent(
+            $var
+        );
     }
 
     /**
@@ -844,20 +853,19 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * Return the data of this content.
      *
-     * @param  string  $var        The element to be return, if NULL, all datas are returned
-     * @param  Boolean $forceArray Force the return as array
+     * @param string  $var        The element to be return, if NULL, all datas are returned
+     * @param Boolean $forceArray Force the return as array
      *
      * @return mixed                                                    Could be either one or array of scalar, array, AbstractClassContent instance
-     * @throws \BackBee\ClassContent\Exception\UnknownPropertyException Occurs when $var does not match an element
-     * @throws \BackBee\AutoLoader\Exception\ClassNotFoundException     Occurs if the class of a subcontent can not be loaded
+     * @throws UnknownPropertyException Occurs when $var does not match an element
+     * @throws ClassNotFoundException     Occurs if the class of a subcontent can not be loaded
      * @codeCoverageIgnore
      */
     public function getData($var = null, $forceArray = false)
     {
         return null !== $this->getDraft()
             ? $this->getDraft()->getData($var, $forceArray)
-            : parent::getData($var, $forceArray)
-        ;
+            : parent::getData($var, $forceArray);
     }
 
     /**
@@ -914,9 +922,9 @@ abstract class AbstractClassContent extends AbstractContent
     /**
      * Unsets a subcontent to the current collection.
      *
-     * @param \BackBee\ClassContent\AbstractClassContent $subContent
+     * @param AbstractClassContent $subContent
      *
-     * @return \BackBee\ClassContent\AbstractClassContent
+     * @return AbstractClassContent
      */
     public function unsetSubContent(AbstractClassContent $subContent)
     {
@@ -952,7 +960,7 @@ abstract class AbstractClassContent extends AbstractContent
      * @param string $type  The classname of the subcontent
      * @param string $value The value of the subcontent (uid)
      *
-     * @return \BackBee\ClassContent\AbstractClassContent|FALSE
+     * @return AbstractClassContent|FALSE
      */
     protected function getContentByDataValue($type, $value)
     {
@@ -1017,9 +1025,8 @@ abstract class AbstractClassContent extends AbstractContent
 
         if (self::JSON_DEFINITION_FORMAT === $format) {
             $data['parameters'] = 0 === count($this->getDefaultParams())
-                ? new \ArrayObject()
-                : $this->getDefaultParams()
-            ;
+                ? new ArrayObject()
+                : $this->getDefaultParams();
         }
 
         $properties = $this->getProperty();
@@ -1030,14 +1037,17 @@ abstract class AbstractClassContent extends AbstractContent
             $properties['cache-lifetime']
         );
 
-        return array_merge([
-            'className' => self::getClassnameByContentType($this->getType()),
-            'data' => $this->getData(),
-            'defaultOptions' => 0 === count($this->defaultOptions) ? new \ArrayObject() : $this->defaultOptions,
-            'properties'     => $properties,
-            'image'          => self::JSON_DEFINITION_FORMAT === $format
-                ? $this->getDefaultImageName()
-                : $this->getImageName(),
-        ], $data);
+        return array_merge(
+            [
+                'className' => self::getClassnameByContentType(ClassUtils::getRealClass($this)),
+                'data' => $this->getData(),
+                'defaultOptions' => 0 === count($this->defaultOptions) ? new ArrayObject() : $this->defaultOptions,
+                'properties' => $properties,
+                'image' => self::JSON_DEFINITION_FORMAT === $format
+                    ? $this->getDefaultImageName()
+                    : $this->getImageName(),
+            ],
+            $data
+        );
     }
 }

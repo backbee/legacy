@@ -12,6 +12,7 @@ adapter:
     phtml:
         class: BackBee\Renderer\Adapter\phtml
         config: [ ]
+
 path:
     scriptdir: Templates/scripts
     layoutdir: Layouts

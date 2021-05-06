@@ -24,9 +24,7 @@ namespace BackBee\Security;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as Serializer;
-
 use BackBee\Installer\Annotation as BB;
-use BackBee\Security\Acl\Domain\AbstractObjectIdentifiable;
 
 /**
  * User object in BackBee5.
@@ -42,7 +40,7 @@ use BackBee\Security\Acl\Domain\AbstractObjectIdentifiable;
  * @ORM\HasLifecycleCallbacks
  * @BB\Fixtures(qty=20)
  */
-class User extends AbstractObjectIdentifiable implements ApiUserInterface
+class User implements ApiUserInterface
 {
 
     const PASSWORD_NOT_PICKED = 0;
@@ -513,7 +511,7 @@ class User extends AbstractObjectIdentifiable implements ApiUserInterface
      */
     public function eraseCredentials()
     {
-        
+
     }
 
     /**

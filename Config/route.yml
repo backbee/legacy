@@ -193,94 +193,6 @@ bb.rest.security_session_delete:
         version: \d+
         _method: DELETE
 
-bb.rest.acl.permissions:
-    pattern: /rest/{version}/acl/permissions
-    defaults:
-        _action: getMaskCollectionAction
-        _controller: BackBee\Rest\Controller\AclController
-    requirements:
-        version: \d+
-        _method: GET
-
-bb.rest.acl.permissions_map:
-    pattern: /rest/{version}/acl
-    defaults:
-        _action: postPermissionMapAction
-        _controller: BackBee\Rest\Controller\AclController
-    requirements:
-        version: \d+
-        _method: POST
-
-bb.rest.acl.ace_class_delete:
-    pattern: /rest/{version}/acl/ace/class/{sid}
-    defaults:
-        _action: deleteClassAceAction
-        _controller: BackBee\Rest\Controller\AclController
-    requirements:
-        version: \d+
-        _method: DELETE
-
-bb.rest.acl.ace_object_delete:
-    pattern: /rest/{version}/acl/ace/object/{sid}
-    defaults:
-        _action: deleteObjectAceAction
-        _controller: BackBee\Rest\Controller\AclController
-    requirements:
-        version: \d+
-        sid: .+
-        _method: DELETE
-
-bb.rest.acl.get_classes:
-    pattern: /rest/{version}/acl/class
-    defaults:
-        _action: getClassCollectionAction
-        _controller: BackBee\Rest\Controller\AclController
-    requirements:
-        version: \d+
-        _method: GET
-
-bb.rest.acl.page.post:
-    pattern: /rest/{version}/acl/{group}/page/{uid}
-    defaults:
-        _action: postPermissionsPageAction
-        _controller: BackBee\Rest\Controller\AclController
-    requirements:
-        version: \d+
-        group: \d+
-        uid: \w{32}
-        _method: POST
-
-bb.rest.acl.clear_permissions_classes:
-    pattern: /rest/{version}/acl/{group}/clear/classes
-    defaults:
-        _action: clearPermissionsClassesAction
-        _controller: BackBee\Rest\Controller\AclController
-    requirements:
-        version: \d+
-        group: \d+
-        _method: POST
-
-bb.rest.acl.clear_permissions_objects:
-    pattern: /rest/{version}/acl/{group}/clear/objects
-    defaults:
-        _action: clearPermissionsObjectsAction
-        _controller: BackBee\Rest\Controller\AclController
-    requirements:
-        version: \d+
-        group: \d+
-        _method: POST
-
-bb.rest.acl.clear_permissions_page:
-    pattern: /rest/{version}/acl/{group}/page/clear/{uid}
-    defaults:
-        _action: clearPermissionsPageAction
-        _controller: BackBee\Rest\Controller\AclController
-    requirements:
-        version: \d+
-        group: \d+
-        uid: \w{32}
-        _method: DELETE
-
 bb.rest.page.get_available_status:
     pattern: /rest/{version}/page/status
     defaults:
@@ -466,16 +378,6 @@ bb.rest.layout.delete:
     requirements:
         version: \d+
         _method: DELETE
-
-bb.rest.layout.get_permissions:
-    pattern: /rest/{version}/layout/{group}/permissions
-    defaults:
-        _action: getPermissionsAction
-        _controller: BackBee\Rest\Controller\LayoutController
-    requirements:
-        version: \d+
-        group: \d+
-        _method: GET
 
 bb.rest.layout.get_permissions:
     pattern: /rest/{version}/layout/{group}/permissions

@@ -21,8 +21,6 @@
 
 namespace BackBee\Bundle;
 
-use BackBee\Security\Acl\Domain\ObjectIdentifiableInterface;
-
 /**
  * BundleInterface which define somes methods to implements for BackBee bundles; it also define some constants.
  *
@@ -31,7 +29,7 @@ use BackBee\Security\Acl\Domain\ObjectIdentifiableInterface;
  * @copyright   Lp digital system
  * @author      e.chau <eric.chau@lp-digital.fr>
  */
-interface BundleInterface extends ObjectIdentifiableInterface, \JsonSerializable
+interface BundleInterface extends \JsonSerializable
 {
     /**
      * service id pattern (for bundle and bundle's config).
