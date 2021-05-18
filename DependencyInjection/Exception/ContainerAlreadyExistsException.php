@@ -21,7 +21,7 @@
 
 namespace BackBee\DependencyInjection\Exception;
 
-use BackBee\DependencyInjection\Container;
+use Symfony\Component\DependencyInjection\Container;
 
 /**
  * @category    BackBee

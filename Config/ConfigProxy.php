@@ -21,7 +21,7 @@
 
 namespace BackBee\Config;
 
-use BackBee\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use BackBee\DependencyInjection\Dumper\DumpableServiceProxyInterface;
 
 /**

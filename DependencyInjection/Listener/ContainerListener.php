@@ -22,7 +22,7 @@
 namespace BackBee\DependencyInjection\Listener;
 
 use Symfony\Component\DependencyInjection\Dumper\PhpDumper;
-use BackBee\DependencyInjection\Container;
+use Symfony\Component\DependencyInjection\Container;
 use BackBee\DependencyInjection\ContainerProxy;
 use BackBee\DependencyInjection\Dumper\PhpArrayDumper;
 use BackBee\DependencyInjection\Exception\CannotCreateContainerDirectoryException;

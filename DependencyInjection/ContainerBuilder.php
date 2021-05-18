@@ -22,7 +22,6 @@
 namespace BackBee\DependencyInjection;
 
 use BackBee\ApplicationInterface;
-use BackBee\DependencyInjection\Exception\ContainerAlreadyExistsException;
 use BackBee\DependencyInjection\Exception\MissingBootstrapParametersException;
 use BackBee\DependencyInjection\Util\ServiceLoader;
 use BackBee\Logging\DebugStackLogger;
@@ -30,11 +29,8 @@ use BackBee\Logging\Logger;
 use BackBee\Util\Resolver\ConfigDirectory;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
-use Symfony\Component\HttpKernel\Config\EnvParametersResource;
-use Symfony\Component\HttpKernel\DependencyInjection\MergeExtensionConfigurationPass;
 use function array_key_exists;
 use function count;
-use function get_class;
 
 /**
  * Class ContainerBuilder
@@ -113,54 +109,17 @@ class ContainerBuilder
     private $environment;
 
     /**
-     * @var array
-     */
-    private $kernelBundles;
-
-    /**
      * ContainerBuilder's constructor;.
      *
      * @param ApplicationInterface $application the application we want to build a container for
      */
-    public function __construct(ApplicationInterface $application)
+    public function __construct(ApplicationInterface $application, \Symfony\Component\DependencyInjection\Container $container)
     {
         $this->application = $application;
         $this->repository_directory = $application->getBaseRepository();
         $this->context = $application->getContext();
         $this->environment = $application->getEnvironment();
-        $this->kernelBundles = $application->getKernelBundles();
-    }
-
-    /**
-     * Every time you invoke this method it will return a new BackBee\DependencyInjection\Container.
-     *
-     * @return Container
-     *
-     * @throws ContainerAlreadyExistsException
-     * @throws Exception\BootstrapFileNotFoundException
-     * @throws MissingBootstrapParametersException
-     */
-    public function getContainer(): Container
-    {
-        if (null !== $this->container) {
-            throw new ContainerAlreadyExistsException($this->container);
-        }
-
-        // Construct container
-        $this->container = new Container();
-        $this->hydrateContainerWithBootstrapParameters();
-
-        if (false === $this->tryParseContainerDump()) {
-            $this->hydrateContainerWithApplicationParameters();
-            $this->hydrateContainerWithKernelParameters();
-            $this->loadApplicationServices();
-            $this->loadKernelBundles();
-            $this->registerContainerConfiguration();
-        }
-
-        $this->container->addResource(new EnvParametersResource('SYMFONY__'));
-
-        return $this->container;
+        $this->container = $container;
     }
 
     /**
@@ -192,7 +151,7 @@ class ContainerBuilder
      * @throws MissingBootstrapParametersException|Exception\BootstrapFileNotFoundException
      * raises if we are not able to find bootstrap.yml file
      */
-    private function hydrateContainerWithBootstrapParameters(): void
+    public function hydrateContainerWithBootstrapParameters(): void
     {
         $parameters = (
         new BootstrapResolver(
@@ -243,7 +202,7 @@ class ContainerBuilder
     /**
      * Hydrates container with application core parameters (like bbapp.context, bbapp.environement, etc.).
      */
-    private function hydrateContainerWithApplicationParameters(): void
+    public function hydrateContainerWithApplicationParameters(): void
     {
         $this->container->setParameter('bbapp.context', $this->context);
         $this->container->setParameter('bbapp.environment', $this->environment);
@@ -284,52 +243,10 @@ class ContainerBuilder
     }
 
     /**
-     * This method try to restore container from a dump if it is possible, otherwise it will set
-     * container.class, container.file and container.dir parameters into container.
-     */
-    private function tryParseContainerDump(): bool
-    {
-        $success = false;
-
-        $container_directory = $this->container->getParameter('container.dump_directory');
-        $container_filename = $this->getContainerDumpFilename($this->container->getParameter('bootstrap_filepath'));
-        $container_filepath = $container_directory . DIRECTORY_SEPARATOR . $container_filename;
-
-        if (false === $this->container->getParameter('debug') && true === is_readable($container_filepath . '.php')) {
-            require_once $container_filepath . '.php';
-            $this->container = new $container_filename();
-            $this->container->init();
-
-            // Add current application into container
-            $this->container->set('bbapp', $this->application);
-            // Add container builder into container
-            $this->container->set('container.builder', $this);
-
-            $success = true;
-        } else {
-            $this->container->setParameter('container.filename', $container_filename);
-        }
-
-        return $success;
-    }
-
-    /**
-     * Generates and returns an uniq container dump classname depending on context and environment.
-     *
-     * @param string $bootstrapFilepath the bootstrap.yml used file path
-     *
-     * @return string uniq classname for container dump depending on context and environment
-     */
-    private function getContainerDumpFilename(string $bootstrapFilepath): string
-    {
-        return 'bb' . md5('__container__' . $this->context . $this->environment . filemtime($bootstrapFilepath));
-    }
-
-    /**
      * Load and override services into container; the load order is from the most global to the most specific
      * depends on context and environment.
      */
-    private function loadApplicationServices(): void
+    public function loadApplicationServices(): void
     {
         // setting default services
         $this->container->set('bbapp', $this->application);
@@ -380,67 +297,5 @@ class ContainerBuilder
         }
 
         $this->container->setDefinition('logging', new Definition($logger_class, array(new Reference('bbapp'))));
-    }
-
-    /**
-     * Load kernel bundles.
-     */
-    private function loadKernelBundles(): void
-    {
-        $extensions = [];
-
-        foreach ($this->kernelBundles as $bundle) {
-            if ($extension = $bundle->getContainerExtension()) {
-                $this->container->registerExtension($extension);
-                $extensions[] = $extension->getAlias();
-            }
-
-            if ($this->application->isDebugMode()) {
-                $this->container->addObjectResource($bundle);
-            }
-
-            $bundle->build($this->container);
-        }
-
-        $this->container->getCompilerPassConfig()->setMergePass(new MergeExtensionConfigurationPass($extensions));
-    }
-
-    /**
-     * Hydrate container with kernel parameters.
-     */
-    private function hydrateContainerWithKernelParameters(): void
-    {
-        $bundles = [];
-        $bundlesMetadata = [];
-
-        foreach ($this->kernelBundles as $name => $bundle) {
-            $bundles[$name] = get_class($bundle);
-            $bundlesMetadata[$name] = [
-                'parent' => $bundle->getParent(),
-                'path' => $bundle->getPath(),
-                'namespace' => $bundle->getNamespace(),
-            ];
-        }
-
-        $this->container->setParameter('kernel.environment', $this->environment);
-        $this->container->setParameter('kernel.debug', $this->application->isDebugMode());
-        $this->container->setParameter('kernel.cache_dir', $this->application->getCacheDir());
-        $this->container->setParameter('kernel.logs_dir', $this->application->getLogDir());
-        $this->container->setParameter('kernel.bundles', $bundles);
-        $this->container->setParameter('kernel.bundles_metadata', $bundlesMetadata);
-    }
-
-    /**
-     * Register container configuration.
-     */
-    private function registerContainerConfiguration(): void
-    {
-        $cont = $this->application->registerContainerConfiguration(
-            ServiceLoader::getContainerLoader($this->application, $this->container)
-        );
-
-        if (null !== $cont) {
-            $this->container->merge($cont);
-        }
     }
 }

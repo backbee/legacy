@@ -23,7 +23,7 @@ namespace BackBee\Console;
 
 use Symfony\Component\Console\Command\Command;
 use BackBee\Bundle\AbstractBundle;
-use BackBee\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Abstract Command.

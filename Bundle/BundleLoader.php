@@ -24,7 +24,7 @@ namespace BackBee\Bundle;
 use BackBee\ApplicationInterface;
 use BackBee\Bundle\Event\BundleInstallUpdateEvent;
 use BackBee\Config\Config;
-use BackBee\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use BackBee\DependencyInjection\Dumper\DumpableServiceInterface;
 use BackBee\DependencyInjection\Dumper\DumpableServiceProxyInterface;
 use BackBee\DependencyInjection\Util\ServiceLoader;

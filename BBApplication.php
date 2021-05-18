@@ -29,7 +29,7 @@ use BackBee\Console\AbstractCommand;
 use BackBee\Console\Console;
 use BackBee\Controller\FrontController;
 use BackBee\DependencyInjection\ContainerBuilder;
-use BackBee\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use BackBee\DependencyInjection\Dumper\DumpableServiceInterface;
 use BackBee\DependencyInjection\Dumper\DumpableServiceProxyInterface;
 use BackBee\Event\Dispatcher;
@@ -41,12 +41,9 @@ use BackBee\Routing\RouteCollection;
 use BackBee\Security\SecurityContext;
 use BackBee\Security\Token\BBUserToken;
 use BackBee\Site\Site;
-use BackBee\Util\Doctrine\EntityManagerCreator;
 use BackBee\Util\File\File;
 use Doctrine\Common\Annotations\AnnotationRegistry;
-use Doctrine\Common\EventManager;
 use Doctrine\ORM\EntityManager;
-use Doctrine\ORM\Events;
 use Exception;
 use InvalidArgumentException;
 use LogicException;
@@ -55,11 +52,10 @@ use ReflectionClass;
 use ReflectionException;
 use Swift_Mailer;
 use Swift_SmtpTransport;
+use Symfony\Component\Config\ConfigCache;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\Debug\Debug;
 use Symfony\Component\Debug\Exception\ContextErrorException;
-use Symfony\Component\DependencyInjection\Definition;
-use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -151,9 +147,9 @@ class BBApplication extends Kernel implements ApplicationInterface, DumpableServ
 
         $this->initAnnotationReader();
         $this->initializeBundles();
-        $this->initContainer();
+        $this->initializeContainer();
 
-        register_shutdown_function([$this, 'onFatalError']);
+        //register_shutdown_function([$this, 'onFatalError']);
 
         if ($this->isDebugMode()) {
             Debug::enable();
@@ -163,39 +159,39 @@ class BBApplication extends Kernel implements ApplicationInterface, DumpableServ
         $this->initAutoloader();
         $this->initContentWrapper();
 
-        try {
-            $this->initEntityManager();
-        } catch (Exception $e) {
-            $this->getLogging()->notice('BackBee initialized without EntityManager');
-        }
+//        try {
+//            $this->initEntityManager();
+//        } catch (Exception $e) {
+//            $this->getLogging()->notice('BackBee initialized without EntityManager');
+//        }
 
-        $this->initBundles();
+        //$this->initBundles();
 
-        if (!$this->getContainer()->has('em')) {
-            $this->debug(
-                sprintf(
-                    'BBApplication (v.%s) partial initialization with context `%s`, debugging set to %s',
-                    self::VERSION,
-                    $this->context,
-                    var_export($this->debug, true)
-                )
-            );
-
-            return;
-        }
+//        if (!$this->getContainer()->has('em')) {
+//            $this->debug(
+//                sprintf(
+//                    'BBApplication (v.%s) partial initialization with context `%s`, debugging set to %s',
+//                    self::VERSION,
+//                    $this->context,
+//                    var_export($this->debug, true)
+//                )
+//            );
+//
+//            return;
+//        }
 
         // Force container to create SecurityContext object to activate listener
-        try {
-            $this->getSecurityContext();
-        } catch (ContextErrorException $ex) {
-            if (null === $this->getEntityManager()) {
-                throw new InvalidArgumentException(
-                    'Unable to initialize security context, did you try to activate ACL voter without database connection?'
-                );
-            }
-
-            throw $ex;
-        }
+//        try {
+//            $this->getSecurityContext();
+//        } catch (ContextErrorException $ex) {
+//            if (null === $this->getEntityManager()) {
+//                throw new InvalidArgumentException(
+//                    'Unable to initialize security context, did you try to activate ACL voter without database connection?'
+//                );
+//            }
+//
+//            throw $ex;
+//        }
 
         $this->debug(
             sprintf(
@@ -211,10 +207,59 @@ class BBApplication extends Kernel implements ApplicationInterface, DumpableServ
         $this->isInitialized = true;
 
         // trigger bbapplication.init
-        $this->getEventDispatcher()->dispatch('bbapplication.init', new Event($this));
+        //$this->getEventDispatcher()->dispatch('bbapplication.init', new Event($this));
 
         parent::__construct($environment, $this->isDebugMode());
+
+        dump($this->container);
+        die;
     }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function getName(): string
+    {
+        return 'backbee';
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    protected function prepareContainer(\Symfony\Component\DependencyInjection\ContainerBuilder $container)
+    {
+        $containerBuilder = new ContainerBuilder($this, $container);
+
+        $containerBuilder->hydrateContainerWithBootstrapParameters();
+        $containerBuilder->hydrateContainerWithApplicationParameters();
+        $containerBuilder->loadApplicationServices();
+
+        parent::prepareContainer($container); // TODO: Change the autogenerated stub
+    }
+
+    protected function initializeContainer()
+    {
+        $class = $this->getContainerClass();
+        $cache = new ConfigCache($this->getCacheDir().'/'.$class.'.php', $this->debug);
+        $fresh = true;
+        if (!$cache->isFresh()) {
+            $container = $this->buildContainer();
+            $container->compile();
+            $this->dumpContainer($cache, $container, $class, $this->getContainerBaseClass());
+
+            $fresh = false;
+        }
+
+        require_once $cache->getPath();
+
+        $this->container = new $class();
+        $this->container->set('bbapp', $this);
+
+        if (!$fresh && $this->container->has('cache_warmer')) {
+            $this->container->get('cache_warmer')->warmUp($this->container->getParameter('kernel.cache_dir'));
+        }
+    }
+
 
     public function __destruct()
     {
@@ -534,7 +579,7 @@ class BBApplication extends Kernel implements ApplicationInterface, DumpableServ
      */
     public function getEntityManager(string $name = 'default'): EntityManager
     {
-        if ($this->getContainer()->getDefinition('em')->isSynthetic()) {
+        //if ($this->getContainer()->getDefinition('em')->isSynthetic()) {
             try {
                 $this->initEntityManager();
             } catch (Exception $exception) {
@@ -547,7 +592,7 @@ class BBApplication extends Kernel implements ApplicationInterface, DumpableServ
                     )
                 );
             }
-        }
+        //}
 
         return $this->getContainer()->get('doctrine')->getManager($name);
     }
@@ -1018,19 +1063,6 @@ class BBApplication extends Kernel implements ApplicationInterface, DumpableServ
     }
 
     /**
-     * Initializes application's dependency injection container.
-     *
-     * @return void
-     * @throws DependencyInjection\Exception\BootstrapFileNotFoundException
-     * @throws DependencyInjection\Exception\ContainerAlreadyExistsException
-     * @throws DependencyInjection\Exception\MissingBootstrapParametersException
-     */
-    private function initContainer(): void
-    {
-        $this->container = (new ContainerBuilder($this))->getContainer();
-    }
-
-    /**
      * @throws Exception
      */
     private function initEnvVariables(): void
@@ -1157,72 +1189,72 @@ class BBApplication extends Kernel implements ApplicationInterface, DumpableServ
         $this->getAutoloader()->registerStreamWrapper($namespace, $protocol, $adapter);
     }
 
-    /**
-     * @return void
-     *
-     * @throws BBException
-     */
-    private function initEntityManager(): void
-    {
-        if (!$this->container->getDefinition('em')->isSynthetic()) {
-            return;
-        }
-
-        if (null === $doctrineConfig = $this->getConfig()->getRawSection('doctrine')) {
-            throw new BBException('None database configuration found');
-        }
-
-        if (!isset($doctrineConfig['dbal'])) {
-            throw new BBException('None dbal configuration found');
-        }
-
-        if (!isset($doctrineConfig['dbal']['proxy_ns'])) {
-            $doctrineConfig['dbal']['proxy_ns'] = 'Proxies';
-        }
-
-        if (!isset($doctrineConfig['dbal']['proxy_dir'])) {
-            $doctrineConfig['dbal']['proxy_dir'] = $this->getCacheDir() . '/' . 'Proxies';
-        }
-
-        if (isset($doctrineConfig['orm'])) {
-            $doctrineConfig['dbal']['orm'] = $doctrineConfig['orm'];
-        }
-
-        // Init ORM event
-        $r = new ReflectionClass(Events::class);
-        $definition = new Definition(EventManager::class);
-        $definition->addMethodCall('addEventListener', [$r->getConstants(), new Reference('doctrine.listener')]);
-        $this->container->setDefinition('doctrine.event_manager', $definition);
-
-        try {
-            $loggerId = 'logging';
-
-            if ($this->isDebugMode()) {
-                // doctrine data collector
-                $this->getContainer()->get('data_collector.doctrine')->addLogger(
-                    'default',
-                    $this->getContainer()->get('doctrine.dbal.logger.profiling')
-                );
-                $loggerId = 'doctrine.dbal.logger.profiling';
-            }
-
-            $definition = new Definition(
-                EntityManager::class,
-                [
-                    $doctrineConfig['dbal'],
-                    new Reference($loggerId),
-                    new Reference('doctrine.event_manager'),
-                    new Reference('service_container'),
-                ]
-            );
-            $definition->setFactory([EntityManagerCreator::class, 'create']);
-            $this->container->setDefinition('em', $definition);
-
-            $this->debug(sprintf('%s(): Doctrine EntityManager initialized', __METHOD__));
-        } catch (Exception $exception) {
-            $this->warning(sprintf('%s(): Cannot initialize Doctrine EntityManager', __METHOD__));
-        }
-    }
+//    /**
+//     * @return void
+//     *
+//     * @throws BBException
+//     */
+//    private function initEntityManager(): void
+//    {
+////        if (!$this->container->getDefinition('em')->isSynthetic()) {
+////            return;
+////        }
+//
+//        if (null === $doctrineConfig = $this->getConfig()->getRawSection('doctrine')) {
+//            throw new BBException('None database configuration found');
+//        }
+//
+//        if (!isset($doctrineConfig['dbal'])) {
+//            throw new BBException('None dbal configuration found');
+//        }
+//
+//        if (!isset($doctrineConfig['dbal']['proxy_ns'])) {
+//            $doctrineConfig['dbal']['proxy_ns'] = 'Proxies';
+//        }
+//
+//        if (!isset($doctrineConfig['dbal']['proxy_dir'])) {
+//            $doctrineConfig['dbal']['proxy_dir'] = $this->getCacheDir() . '/' . 'Proxies';
+//        }
+//
+//        if (isset($doctrineConfig['orm'])) {
+//            $doctrineConfig['dbal']['orm'] = $doctrineConfig['orm'];
+//        }
+//
+//        // Init ORM event
+//        $r = new ReflectionClass(Events::class);
+//        $definition = new Definition(EventManager::class);
+//        $definition->addMethodCall('addEventListener', [$r->getConstants(), new Reference('doctrine.listener')]);
+//        $this->container->setDefinition('doctrine.event_manager', $definition);
+//
+//        try {
+//            $loggerId = 'logging';
+//
+//            if ($this->isDebugMode()) {
+//                // doctrine data collector
+//                $this->getContainer()->get('data_collector.doctrine')->addLogger(
+//                    'default',
+//                    $this->getContainer()->get('doctrine.dbal.logger.profiling')
+//                );
+//                $loggerId = 'doctrine.dbal.logger.profiling';
+//            }
+//
+//            $definition = new Definition(
+//                EntityManager::class,
+//                [
+//                    $doctrineConfig['dbal'],
+//                    new Reference($loggerId),
+//                    new Reference('doctrine.event_manager'),
+//                    new Reference('service_container'),
+//                ]
+//            );
+//            $definition->setFactory([EntityManagerCreator::class, 'create']);
+//            $this->container->setDefinition('em', $definition);
+//
+//            $this->debug(sprintf('%s(): Doctrine EntityManager initialized', __METHOD__));
+//        } catch (Exception $exception) {
+//            $this->warning(sprintf('%s(): Cannot initialize Doctrine EntityManager', __METHOD__));
+//        }
+//    }
 
     /**
      * Loads every declared bundles into application.

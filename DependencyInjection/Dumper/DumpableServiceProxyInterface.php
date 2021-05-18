@@ -21,7 +21,7 @@
 
 namespace BackBee\DependencyInjection\Dumper;
 
-use BackBee\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * This interface must be implemented if you want to use a proxy class instead of your service real class.

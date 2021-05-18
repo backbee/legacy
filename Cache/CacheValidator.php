@@ -22,7 +22,7 @@
 namespace BackBee\Cache;
 
 use BackBee\Cache\Validator\ValidatorInterface;
-use BackBee\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use BackBee\Exception\InvalidArgumentException;
 
 /**

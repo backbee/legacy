@@ -23,7 +23,7 @@ namespace BackBee\Renderer;
 
 use BackBee\BBApplication;
 use BackBee\ClassContent\AbstractClassContent;
-use BackBee\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use BackBee\DependencyInjection\Dumper\DumpableServiceInterface;
 use BackBee\DependencyInjection\Dumper\DumpableServiceProxyInterface;
 use BackBee\NestedNode\Page;

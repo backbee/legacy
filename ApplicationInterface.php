@@ -25,10 +25,10 @@ use BackBee\AutoLoader\AutoLoader;
 use BackBee\Config\Config;
 use BackBee\Console\Console;
 use BackBee\Controller\FrontController;
-use BackBee\DependencyInjection\ContainerInterface;
 use BackBee\Routing\RouteCollection;
 use BackBee\Site\Site;
 use Psr\Log\LoggerInterface;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
 
 /**
  * Interface ApplicationInterface
@@ -159,7 +159,7 @@ interface ApplicationInterface
     /**
      * Get container.
      *
-     * @return ContainerInterface
+     * @return ContainerBuilder
      */
     public function getContainer();
 

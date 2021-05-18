@@ -23,7 +23,7 @@ namespace BackBee\Console\Command;
 
 use BackBee\Bundle\BundleInterface;
 use BackBee\Console\AbstractCommand;
-use BackBee\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputInterface;

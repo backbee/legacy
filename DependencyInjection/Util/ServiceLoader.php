@@ -21,16 +21,10 @@
 
 namespace BackBee\DependencyInjection\Util;
 
-use BackBee\ApplicationInterface;
-use BackBee\DependencyInjection\Container;
 use BackBee\DependencyInjection\ContainerBuilder;
 use Exception;
 use Symfony\Component\Config\FileLocator;
-use Symfony\Component\Config\Loader\DelegatingLoader;
-use Symfony\Component\Config\Loader\LoaderResolver;
-use Symfony\Component\DependencyInjection\Loader\ClosureLoader;
-use Symfony\Component\DependencyInjection\Loader\IniFileLoader;
-use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
+use Symfony\Component\DependencyInjection\Container;
 use Symfony\Component\DependencyInjection\Loader\XmlFileLoader;
 use Symfony\Component\DependencyInjection\Loader\YamlFileLoader;
 
@@ -53,9 +47,14 @@ class ServiceLoader
      * @param string|array $dir              directory (or directories) in where we can find services files
      * @param string|null  $service_filename define the service's filename we want to load,
      *                                       default: ContainerBuilder::SERVICE_FILENAME
+     *
+     * @throws Exception
      */
-    public static function loadServicesFromYamlFile(Container $container, $dir, $service_filename = null): void
-    {
+    public static function loadServicesFromYamlFile(
+        Container $container,
+        $dir,
+        string $service_filename = null
+    ): void {
         try {
             if (null === $service_filename) {
                 $service_filename = ContainerBuilder::SERVICE_FILENAME;
@@ -81,6 +80,8 @@ class ServiceLoader
      * @param string|array $dir              directory (or directories) in where we can find services files
      * @param string|null  $service_filename define the service's filename we want to load,
      *                                       default: ContainerBuilder::SERVICE_FILENAME
+     *
+     * @throws Exception
      */
     public static function loadServicesFromXmlFile(Container $container, $dir, $service_filename = null): void
     {
@@ -100,28 +101,5 @@ class ServiceLoader
                 )
             );
         }
-    }
-
-    /**
-     * Returns a loader for the container.
-     *
-     * @return DelegatingLoader The loader
-     */
-    public static function getContainerLoader(
-        ApplicationInterface $application,
-        Container $container
-    ): DelegatingLoader {
-        $locator = new FileLocator($application);
-        $resolver = new LoaderResolver(
-            [
-                new XmlFileLoader($container, $locator),
-                new YamlFileLoader($container, $locator),
-                new IniFileLoader($container, $locator),
-                new PhpFileLoader($container, $locator),
-                new ClosureLoader($container),
-            ]
-        );
-
-        return new DelegatingLoader($resolver);
     }
 }

@@ -21,7 +21,7 @@
 
 namespace BackBee\Util\Doctrine;
 
-use BackBee\DependencyInjection\ContainerInterface;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use BackBee\Exception\InvalidArgumentException;
 use BackBee\Util\Collection\Collection;
 use Doctrine\Common\EventManager;

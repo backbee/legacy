@@ -43,7 +43,7 @@ services:
 
     event.dispatcher:
         class: BackBee\Event\Dispatcher
-        arguments: [ '@bbapp', @config ]
+        arguments: [ '@bbapp', '@config' ]
         tags:
             - { name: "dumpable", dispatch_event: false }
     ed:
@@ -277,11 +277,11 @@ services:
         class: Symfony\Component\Validator\ConstraintValidatorFactory
 
     nestednode.page_listener:
-        arguments: [ @bbapp ]
+        arguments: [ '@bbapp' ]
         class: BackBee\Event\Listener\PageListener
 
     nestednode.metadata.resolver:
         class: BackBee\MetaData\MetaDataResolver
         calls:
-            - [ setDefinitionsFromConfig, [ @config ] ]
-            - [ setEntityManager, [ @em ] ]
+            - [ setDefinitionsFromConfig, [ '@config' ] ]
+            - [ setEntityManager, [ '@em' ] ]

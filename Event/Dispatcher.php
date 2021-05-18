@@ -24,7 +24,7 @@ namespace BackBee\Event;
 use BackBee\BBApplication;
 use BackBee\ClassContent\AbstractClassContent;
 use BackBee\Config\Config;
-use BackBee\DependencyInjection\Container;
+use Symfony\Component\DependencyInjection\Container;
 use BackBee\DependencyInjection\Dumper\DumpableServiceInterface;
 use BackBee\Event\Exception\ContainerNotFoundException;
 use Symfony\Component\EventDispatcher\Event as sfEvent;
