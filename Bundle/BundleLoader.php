@@ -24,7 +24,6 @@ namespace BackBee\Bundle;
 use BackBee\ApplicationInterface;
 use BackBee\Bundle\Event\BundleInstallUpdateEvent;
 use BackBee\Config\Config;
-use Symfony\Component\DependencyInjection\ContainerInterface;
 use BackBee\DependencyInjection\Dumper\DumpableServiceInterface;
 use BackBee\DependencyInjection\Dumper\DumpableServiceProxyInterface;
 use BackBee\DependencyInjection\Util\ServiceLoader;
@@ -34,6 +33,8 @@ use Doctrine\ORM\Tools\SchemaTool;
 use Exception;
 use ReflectionClass;
 use RuntimeException;
+use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
 
@@ -96,7 +97,6 @@ class BundleLoader implements DumpableServiceInterface, DumpableServiceProxyInte
     public function __construct(ApplicationInterface $application)
     {
         $this->application = $application;
-        $this->container = $application->getContainer();
         $this->isRestored = false;
     }
 
@@ -105,8 +105,10 @@ class BundleLoader implements DumpableServiceInterface, DumpableServiceProxyInte
      *
      * @param array $config bundle configurations
      */
-    public function load(array $config)
+    public function load(array $config, ContainerBuilder $containerBuilder)
     {
+        $this->container = $containerBuilder;
+
         foreach ($config as $id => $classname) {
             $serviceId = $this->generateBundleServiceId($id);
 
@@ -213,12 +215,13 @@ class BundleLoader implements DumpableServiceInterface, DumpableServiceProxyInte
     public function installBundle(BundleInterface $bundle, $force = false)
     {
         $event = new BundleInstallUpdateEvent(
-            $bundle, [
-            'force' => $force,
-            'logs' => [
-                'sql' => [],
-            ],
-        ]
+            $bundle,
+            [
+                'force' => $force,
+                'logs' => [
+                    'sql' => [],
+                ],
+            ]
         );
 
         $this->application->getEventDispatcher()->dispatch(sprintf('bundle.%s.preinstall', $bundle->getId()), $event);
@@ -249,12 +252,13 @@ class BundleLoader implements DumpableServiceInterface, DumpableServiceProxyInte
     public function updateBundle(BundleInterface $bundle, $force = false)
     {
         $event = new BundleInstallUpdateEvent(
-            $bundle, [
-            'force' => $force,
-            'logs' => [
-                'sql' => [],
-            ],
-        ]
+            $bundle,
+            [
+                'force' => $force,
+                'logs' => [
+                    'sql' => [],
+                ],
+            ]
         );
 
         $this->application->getEventDispatcher()->dispatch(sprintf('bundle.%s.preupdate', $bundle->getId()), $event);
@@ -412,6 +416,10 @@ class BundleLoader implements DumpableServiceInterface, DumpableServiceProxyInte
             $this->loadServices($config, $serviceId, $this->getCallbackFromRecipes(self::SERVICE_RECIPE_KEY, $recipes));
         }
 
+
+        dump('aaaaaaaaaaaaa');
+        die;
+
         foreach ($data as $row) {
             list($config, $recipes) = $row;
 
@@ -458,16 +466,17 @@ class BundleLoader implements DumpableServiceInterface, DumpableServiceProxyInte
     private function buildConfigDefinition($baseDir)
     {
         $definition = new Definition(
-            'BackBee\Config\Config', array(
-            $this->getConfigDirByBundleBaseDir($baseDir),
-            new Reference('cache.bootstrap'),
-            null,
-            '%debug%',
-            '%config.yml_files_to_ignore%',
-        )
+            Config::class,
+            [
+                $this->getConfigDirByBundleBaseDir($baseDir),
+                new Reference('cache.bootstrap'),
+                null,
+                '%debug%',
+                '%config.yml_files_to_ignore%',
+            ]
         );
 
-        if (true === $this->application->getContainer()->getParameter('container.autogenerate')) {
+        if (true === $this->container->getParameter('container.autogenerate')) {
             $definition->addTag('dumpable', array('dispatch_event' => false));
         }
 

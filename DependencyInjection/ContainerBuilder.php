@@ -27,6 +27,7 @@ use BackBee\DependencyInjection\Util\ServiceLoader;
 use BackBee\Logging\DebugStackLogger;
 use BackBee\Logging\Logger;
 use BackBee\Util\Resolver\ConfigDirectory;
+use Exception;
 use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
 use function array_key_exists;
@@ -250,7 +251,7 @@ class ContainerBuilder
     {
         // setting default services
         $this->container->set('bbapp', $this->application);
-        $this->container->set('container.builder', $this);
+        //$this->container->set('container.builder', $this);
 
         $services_directory = $this->application->getBBDir() . '/Config/services';
 
@@ -297,5 +298,21 @@ class ContainerBuilder
         }
 
         $this->container->setDefinition('logging', new Definition($logger_class, array(new Reference('bbapp'))));
+    }
+
+    public function loadBackBeeBundles(): void
+    {
+        $bundleLoader = $this->container->get('bundle.loader');
+
+        try {
+            $bundles = $this->container->getParameter('bundles');
+
+            // Init BackBee bundles.
+            if (null !== $bundles && !$bundleLoader->isRestored()) {
+                $bundleLoader->load($bundles, $this->container);
+            }
+        } catch (Exception $exception) {
+            dump($exception);
+        }
     }
 }

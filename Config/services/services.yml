@@ -215,18 +215,18 @@ services:
         class: BackBee\Logging\DebugStackLogger
         arguments: [ '@bbapp' ]
 
-    doctrine.connection.default:
-        class: Doctrine\DBAL\Connection
-        factory: [ '@em', getConnection ]
+#    doctrine.connection.default:
+#        class: Doctrine\DBAL\Connection
+#        factory: [ '@em', getConnection ]
 
-    doctrine:
-        class: BackBee\Doctrine\Registry
-        arguments:
-            - '@service_container'
-            - { default: '@doctrine.connection.default' }
-            - { default: em }
-            - default
-            - default
+#    doctrine:
+#        class: BackBee\Doctrine\Registry
+#        arguments:
+#            - '@service_container'
+#            - { default: '@doctrine.connection.default' }
+#            - { default: em }
+#            - default
+#            - default
 
     # session
     bb_session.factory:

@@ -32,30 +32,30 @@ services:
         class: Symfony\Component\Security\Core\Authorization\Voter\AuthenticatedVoter
         arguments: [ '@security.trust_resolver' ]
 
-    security.voter.bb_acl:
-        class: BackBee\Security\Authorization\Voter\BBAclVoter
-        arguments:
-            - '@security.acl_provider'
-            - '@security.acl.object_id_retrieval_strategy'
-            - '@security.acl.security_id_retrieval_strategy'
-            - '@security.acl.permission.map'
-            - '@logging'
-            - false
-            - '@bbapp'
+#    security.voter.bb_acl:
+#        class: BackBee\Security\Authorization\Voter\BBAclVoter
+#        arguments:
+#            - '@security.acl_provider'
+#            - '@security.acl.object_id_retrieval_strategy'
+#            - '@security.acl.security_id_retrieval_strategy'
+#            - '@security.acl.permission.map'
+#            - '@logging'
+#            - false
+#            - '@bbapp'
 
-    security.acl_provider:
-        class: Symfony\Component\Security\Acl\Dbal\MutableAclProvider
-        arguments:
-            0:
-                '@doctrine.connection.default'
-            1:
-                '@security.acl.permission_strategy'
-            2:
-                class_table_name: acl_classes
-                entry_table_name: acl_entries
-                oid_table_name: acl_object_identities
-                oid_ancestors_table_name: acl_object_identity_ancestors
-                sid_table_name: acl_security_identities
+#    security.acl_provider:
+#        class: Symfony\Component\Security\Acl\Dbal\MutableAclProvider
+#        arguments:
+#            0:
+#                '@doctrine.connection.default'
+#            1:
+#                '@security.acl.permission_strategy'
+#            2:
+#                class_table_name: acl_classes
+#                entry_table_name: acl_entries
+#                oid_table_name: acl_object_identities
+#                oid_ancestors_table_name: acl_object_identity_ancestors
+#                sid_table_name: acl_security_identities
 
     security.acl.object_id_retrieval_strategy:
         class: Symfony\Component\Security\Acl\Domain\ObjectIdentityRetrievalStrategy
@@ -79,7 +79,7 @@ services:
     security.access.decision_manager:
         class: BackBee\Security\Access\DecisionManager
         arguments:
-            - [ '@security.voter.sudo', '@security.voter.bb_role', '@security.voter.authenticated', '@security.voter.bb_acl' ]
+            - [ '@security.voter.sudo', '@security.voter.bb_role', '@security.voter.authenticated' ]
             - affirmative
             - false
             - true
