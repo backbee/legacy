@@ -24,6 +24,9 @@ namespace BackBee\Security\Token;
 use BackBee\Security\User;
 use DateTime;
 use Symfony\Component\Security\Core\Authentication\Token\AbstractToken;
+use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\Security\Core\Util\ClassUtils;
 
 /**
  * Base class for BackBee token's user.
@@ -38,7 +41,7 @@ class BBUserToken extends AbstractToken
     /**
      * Token default lifetime (20 minutes)
      */
-    const DEFAULT_LIFETIME = 1200;
+    public const DEFAULT_LIFETIME = 1200;
 
     /**
      * Creation date of the token.
@@ -84,7 +87,7 @@ class BBUserToken extends AbstractToken
      *
      * @codeCoverageIgnore
      *
-     * @return DateTime
+     * @return string|DateTime
      */
     public function getCreated()
     {
@@ -96,9 +99,9 @@ class BBUserToken extends AbstractToken
      *
      * @codeCoverageIgnore
      *
-     * @return string
+     * @return null|string
      */
-    public function getCredentials()
+    public function getCredentials(): ?string
     {
         return '';
     }
@@ -110,7 +113,7 @@ class BBUserToken extends AbstractToken
      *
      * @return string
      */
-    public function getDigest()
+    public function getDigest(): string
     {
         return $this->digest;
     }
@@ -148,9 +151,9 @@ class BBUserToken extends AbstractToken
      *
      * @param integer $lifetime The token max lifetime value
      */
-    public function setLifetime($lifetime)
+    public function setLifetime(int $lifetime): BBUserToken
     {
-        $this->lifetime = (int) $lifetime;
+        $this->lifetime = $lifetime;
 
         return $this;
     }
@@ -162,7 +165,7 @@ class BBUserToken extends AbstractToken
      * @return boolean
      * @throws \LogicException if token max lifetime or/and token created datetime are not setted
      */
-    public function isExpired()
+    public function isExpired(): bool
     {
         if (null === $this->created || 0 === $this->lifetime) {
             throw new \LogicException(
@@ -182,7 +185,7 @@ class BBUserToken extends AbstractToken
      *
      * @return self
      */
-    public function setDigest($digest)
+    public function setDigest($digest): BBUserToken
     {
         $this->digest = $digest;
 
@@ -198,7 +201,7 @@ class BBUserToken extends AbstractToken
      *
      * @return self
      */
-    public function setNonce($nonce)
+    public function setNonce($nonce): BBUserToken
     {
         $this->nonce = $nonce;
 
@@ -214,7 +217,7 @@ class BBUserToken extends AbstractToken
      *
      * @return self
      */
-    public function setUser($user)
+    public function setUser($user): BBUserToken
     {
         parent::setUser($user);
 
@@ -226,15 +229,17 @@ class BBUserToken extends AbstractToken
      */
     public function serialize()
     {
-        return serialize([
-            is_object($this->getUser()) ? clone $this->getUser() : $this->getUser(),
-            $this->isAuthenticated(),
-            $this->getRoles(),
-            $this->getAttributes(),
-            $this->nonce,
-            $this->created,
-            $this->lifetime,
-        ]);
+        return serialize(
+            [
+                is_object($this->getUser()) ? clone $this->getUser() : $this->getUser(),
+                $this->isAuthenticated(),
+                $this->getRoles(),
+                $this->getAttributes(),
+                $this->nonce,
+                $this->created,
+                $this->lifetime,
+            ]
+        );
     }
 
     /**
@@ -263,5 +268,33 @@ class BBUserToken extends AbstractToken
             ->setCreated(new DateTime());
 
         return $uniqToken;
+    }
+
+    /**
+     * Get user security identity from token.
+     *
+     * @param TokenInterface $token
+     *
+     * @return string
+     */
+    public static function getUserSecurityIdentityFromToken(TokenInterface $token): string
+    {
+        $user = $token->getUser();
+        $username = $user instanceof UserInterface ? $user->getUsername() : (string)$user;
+        $class = $user instanceof UserInterface ? ClassUtils::getRealClass($user) : ClassUtils::getRealClass($token);
+
+        return 'UserSecurityIdentity(' . $username . ', ' . $class . ')';
+    }
+
+    /**
+     * Get user security identity form account.
+     *
+     * @param UserInterface $user
+     *
+     * @return string
+     */
+    public static function getUserSecurityIdentityFromAccount(UserInterface $user): string
+    {
+        return 'UserSecurityIdentity(' . $user->getUsername() . ', ' . ClassUtils::getRealClass($user) . ')';
     }
 }

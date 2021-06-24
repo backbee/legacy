@@ -21,10 +21,10 @@
 
 namespace BackBee\Security;
 
+use BackBee\Installer\Annotation as BB;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\ORM\Mapping as ORM;
 use JMS\Serializer\Annotation as Serializer;
-use BackBee\Installer\Annotation as BB;
 
 /**
  * User object in BackBee5.
@@ -498,6 +498,7 @@ class User implements ApiUserInterface
 
     /**
      * Is the user activated?
+     *
      * @return boolean
      * @codeCoverageIgnore
      */
@@ -574,7 +575,7 @@ class User implements ApiUserInterface
      */
     public function setApiKeyEnabled($api_key_enabled)
     {
-        $this->_api_key_enabled = (bool) $api_key_enabled;
+        $this->_api_key_enabled = (bool)$api_key_enabled;
 
         return $this->generateKeysOnNeed();
     }
@@ -591,19 +592,21 @@ class User implements ApiUserInterface
 
     /**
      *
-     * @param  bool $state
+     * @param bool $state
+     *
      * @return \BackBee\Security\User
      * @codeCoverageIgnore
      */
     public function setState($state)
     {
-        $this->_state = (int) $state;
+        $this->_state = (int)$state;
 
         return $this;
     }
 
     /**
      * Generate an REST api public key based on the private key
+     *
      * @return String Rest api public key
      */
     private function generateApiPublicKey()
@@ -617,6 +620,7 @@ class User implements ApiUserInterface
 
     /**
      * Generate a random Api pulbic and private key
+     *
      * @return void
      */
     public function generateRandomApiKey()
@@ -630,7 +634,9 @@ class User implements ApiUserInterface
 
     /**
      * Check if the public api key is correct
-     * @param  String $public_key public key to check
+     *
+     * @param String $public_key public key to check
+     *
      * @return Bool               The result of the check
      */
     public function checkPublicApiKey($public_key)
@@ -640,6 +646,7 @@ class User implements ApiUserInterface
 
     /**
      * Generate API keys on apiKeyEnabled change
+     *
      * @return \BackBee\Security\User
      */
     protected function generateKeysOnNeed()
@@ -653,6 +660,7 @@ class User implements ApiUserInterface
 
     /**
      * Return the creation date of this user
+     *
      * @return \DateTime
      * @codeCoverageIgnore
      */
@@ -663,6 +671,7 @@ class User implements ApiUserInterface
 
     /**
      * Return the last modification date of this user
+     *
      * @return \DateTime
      * @codeCoverageIgnore
      */
@@ -673,6 +682,7 @@ class User implements ApiUserInterface
 
     /**
      * Call after the user has been deserialized
+     *
      * @Serializer\PostDeserialize
      * @codeCoverageIgnore
      */
@@ -683,11 +693,11 @@ class User implements ApiUserInterface
 
     /**
      * Update last modification date on pre-update
+     *
      * @ORM\PreUpdate
      */
     public function updateModified()
     {
         $this->_modified = new \DateTime();
     }
-
 }

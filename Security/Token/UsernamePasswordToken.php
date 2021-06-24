@@ -50,19 +50,19 @@ class UsernamePasswordToken extends AbstractToken
     /**
      * @codeCoverageIgnore
      *
-     * @return type
+     * @return bool
      */
-    public function isAuthenticated()
+    public function isAuthenticated(): bool
     {
-        return ($this->getUser() instanceof UserInterface) ? (count($this->getUser()->getRoles()) > 0) : false;
+        return $this->getUser() instanceof UserInterface && count($this->getUser()->getRoles()) > 0;
     }
 
     /**
      * @codeCoverageIgnore
      *
-     * @return type
+     * @return null|string
      */
-    public function getCredentials()
+    public function getCredentials(): ?string
     {
         return $this->_credentials;
     }

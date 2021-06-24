@@ -22,7 +22,6 @@
 namespace BackBee\ClassContent;
 
 use Doctrine\ORM\EntityManager;
-use Symfony\Component\Security\Acl\Domain\UserSecurityIdentity;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\Util\ClassUtils;
@@ -143,7 +142,7 @@ class Revision extends AbstractContent implements \Iterator, \Countable
     /**
      * The owner of this revision.
      *
-     * @var UserSecurityIdentity
+     * @var string
      *
      * @ORM\Column(type="string", name="owner")
      */
@@ -248,7 +247,7 @@ class Revision extends AbstractContent implements \Iterator, \Countable
     /**
      * Returns the owner of the revision.
      *
-     * @return UserSecurityIdentity
+     * @return string
      * @codeCoverageIgnore
      */
     public function getOwner()
@@ -325,7 +324,7 @@ class Revision extends AbstractContent implements \Iterator, \Countable
      */
     public function setOwner(UserInterface $user)
     {
-        $this->_owner = UserSecurityIdentity::fromAccount($user);
+        $this->_owner = BBUserToken::getUserSecurityIdentityFromAccount($user);
 
         return $this->getContentInstance();
     }
@@ -710,7 +709,7 @@ class Revision extends AbstractContent implements \Iterator, \Countable
     protected function setOptions($options = null)
     {
         if ($options instanceof TokenInterface) {
-            $this->_owner = UserSecurityIdentity::fromToken($options);
+            $this->_owner = BBUserToken::getUserSecurityIdentityFromToken($options);
         }
 
         return $this;

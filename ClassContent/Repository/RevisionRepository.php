@@ -39,8 +39,6 @@ use Doctrine\ORM\OptimisticLockException;
 use Doctrine\ORM\ORMException;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\ORM\TransactionRequiredException;
-use Psr\Log\LoggerInterface;
-use Symfony\Component\Security\Acl\Domain\UserSecurityIdentity;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 
 /**
@@ -247,7 +245,7 @@ class RevisionRepository extends EntityRepository
                     ->setParameters(
                         [
                             'content' => $content,
-                            'owner' => '' . UserSecurityIdentity::fromToken($this->uniqToken),
+                            'owner' => '' . BBUserToken::getUserSecurityIdentityFromToken($this->uniqToken),
                             'states' => [Revision::STATE_ADDED, Revision::STATE_MODIFIED, Revision::STATE_CONFLICTED],
                         ]
                     )
@@ -285,7 +283,7 @@ class RevisionRepository extends EntityRepository
      */
     public function getAllDrafts(TokenInterface $token): array
     {
-        $owner = UserSecurityIdentity::fromToken($this->uniqToken);
+        $owner = BBUserToken::getUserSecurityIdentityFromToken($this->uniqToken);
         $states = [Revision::STATE_ADDED, Revision::STATE_MODIFIED];
 
         try {
