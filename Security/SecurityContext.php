@@ -25,6 +25,7 @@ use Symfony\Component\Security\Core\Authentication\AuthenticationManagerInterfac
 use Symfony\Component\Security\Core\Authentication\Provider\AuthenticationProviderInterface;
 use Symfony\Component\Security\Core\Authorization\AccessDecisionManagerInterface;
 use Symfony\Component\Security\Core\Encoder\EncoderFactory;
+use Symfony\Component\Security\Core\Encoder\EncoderFactoryInterface;
 use Symfony\Component\Security\Core\SecurityContext as sfSecurityContext;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 use Symfony\Component\Security\Http\Firewall;
@@ -92,9 +93,9 @@ class SecurityContext extends sfSecurityContext
     /**
      * Returns the encoder factory or null if not defined.
      *
-     * @return \Symfony\Component\Security\Core\Encoder\EncoderFactoryInterface|null
+     * @return \Symfony\Component\Security\Core\Encoder\EncoderFactoryInterface
      */
-    public function getEncoderFactory()
+    public function getEncoderFactory(): EncoderFactoryInterface
     {
         return $this->_encoderfactory;
     }
@@ -305,9 +306,9 @@ class SecurityContext extends sfSecurityContext
     /**
      * @codeCoverageIgnore
      *
-     * @return AuthenticationManager
+     * @return \Symfony\Component\Security\Core\Authentication\AuthenticationManagerInterface
      */
-    public function getAuthenticationManager()
+    public function getAuthenticationManager(): AuthenticationManagerInterface
     {
         return $this->authmanager;
     }

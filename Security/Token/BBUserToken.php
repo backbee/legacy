@@ -38,7 +38,7 @@ class BBUserToken extends AbstractToken
     /**
      * Token default lifetime (20 minutes)
      */
-    const DEFAULT_LIFETIME = 1200;
+    public const DEFAULT_LIFETIME = 1200;
 
     /**
      * Creation date of the token.
@@ -98,7 +98,7 @@ class BBUserToken extends AbstractToken
      *
      * @return string
      */
-    public function getCredentials()
+    public function getCredentials(): string
     {
         return '';
     }
@@ -110,7 +110,7 @@ class BBUserToken extends AbstractToken
      *
      * @return string
      */
-    public function getDigest()
+    public function getDigest(): string
     {
         return $this->digest;
     }
@@ -120,9 +120,9 @@ class BBUserToken extends AbstractToken
      *
      * @codeCoverageIgnore
      *
-     * @return type
+     * @return string
      */
-    public function getNonce()
+    public function getNonce(): string
     {
         return $this->nonce;
     }
@@ -132,11 +132,11 @@ class BBUserToken extends AbstractToken
      *
      * @codeCoverageIgnore
      *
-     * @param type $created
+     * @param $created
      *
      * @return self
      */
-    public function setCreated($created)
+    public function setCreated($created): BBUserToken
     {
         $this->created = $created instanceof DateTime ? $created->format('Y-m-d H:i:s') : $created;
 
@@ -148,9 +148,9 @@ class BBUserToken extends AbstractToken
      *
      * @param integer $lifetime The token max lifetime value
      */
-    public function setLifetime($lifetime)
+    public function setLifetime(int $lifetime): BBUserToken
     {
-        $this->lifetime = (int) $lifetime;
+        $this->lifetime = $lifetime;
 
         return $this;
     }
@@ -178,11 +178,11 @@ class BBUserToken extends AbstractToken
      *
      * @codeCoverageIgnore
      *
-     * @param type $digest
+     * @param string $digest
      *
      * @return self
      */
-    public function setDigest($digest)
+    public function setDigest(string $digest): BBUserToken
     {
         $this->digest = $digest;
 
@@ -194,11 +194,11 @@ class BBUserToken extends AbstractToken
      *
      * @codeCoverageIgnore
      *
-     * @param type $nonce
+     * @param string $nonce
      *
      * @return self
      */
-    public function setNonce($nonce)
+    public function setNonce(string $nonce): BBUserToken
     {
         $this->nonce = $nonce;
 
@@ -210,11 +210,11 @@ class BBUserToken extends AbstractToken
      *
      * @codeCoverageIgnore
      *
-     * @param type $user
+     * @param string|object $user
      *
      * @return self
      */
-    public function setUser($user)
+    public function setUser($user): BBUserToken
     {
         parent::setUser($user);
 

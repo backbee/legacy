@@ -21,13 +21,15 @@
 
 namespace BackBee\Security\Authentication\Provider;
 
-use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
-use Symfony\Component\Security\Core\Encoder\EncoderFactoryInterface;
-use Symfony\Component\Security\Core\User\UserProviderInterface;
 use BackBee\Security\ApiUserInterface;
 use BackBee\Security\Encoder\RequestSignatureEncoder;
 use BackBee\Security\Exception\SecurityException;
+use BackBee\Security\Token\BBUserToken;
 use BackBee\Security\Token\PublicKeyToken;
+use DateTime;
+use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
+use Symfony\Component\Security\Core\Encoder\EncoderFactoryInterface;
+use Symfony\Component\Security\Core\User\UserProviderInterface;
 
 /**
  * Authentication provider for username/password firewall.
@@ -39,9 +41,9 @@ use BackBee\Security\Token\PublicKeyToken;
  */
 class PublicKeyAuthenticationProvider extends BBAuthenticationProvider
 {
-
     /**
      * Role for API user
+     *
      * @var string
      */
     private $apiUserRole;
@@ -49,13 +51,21 @@ class PublicKeyAuthenticationProvider extends BBAuthenticationProvider
     /**
      * Class constructor.
      *
-     * @param \Symfony\Component\Security\Core\User\UserProviderInterface $userProvider
-     * @param string                                                      $nonceDir
-     * @param int                                                         $lifetime
-     * @param \BackBuillder\Bundle\Registry\Repository                    $registryRepository
+     * @param \Symfony\Component\Security\Core\User\UserProviderInterface           $userProvider
+     * @param string                                                                $nonceDir
+     * @param int                                                                   $lifetime
+     * @param null                                                                  $registryRepository
+     * @param null|\Symfony\Component\Security\Core\Encoder\EncoderFactoryInterface $encoderFactory
+     * @param string                                                                $apiUserRole
      */
-    public function __construct(UserProviderInterface $userProvider, $nonceDir, $lifetime = 300, $registryRepository = null, EncoderFactoryInterface $encoderFactory = null, $apiUserRole = 'ROLE_API_USER')
-    {
+    public function __construct(
+        UserProviderInterface $userProvider,
+        string $nonceDir,
+        int $lifetime = 300,
+        $registryRepository = null,
+        EncoderFactoryInterface $encoderFactory = null,
+        string $apiUserRole = 'ROLE_API_USER'
+    ) {
         parent::__construct($userProvider, $nonceDir, $lifetime, $registryRepository, $encoderFactory);
         $this->apiUserRole = $apiUserRole;
     }
@@ -63,18 +73,17 @@ class PublicKeyAuthenticationProvider extends BBAuthenticationProvider
     /**
      * {@inheritdoc}
      */
-    public function authenticate(TokenInterface $token)
+    public function authenticate(TokenInterface $token): BBUserToken
     {
         if (false === $this->supports($token)) {
-            return;
+            throw new SecurityException('Invalid token provided', SecurityException::UNSUPPORTED_TOKEN);
         }
 
         $publicKey = $token->getUsername();
 
-        if (null === $nonce = $this->readNonceValue($token->getNonce())) {
+        if (null === ($nonce = $this->readNonceValue($token->getNonce()))) {
             $this->onInvalidAuthentication();
         }
-
 
         $user = $this->userProvider->loadUserByPublicKey($publicKey);
 
@@ -97,9 +106,8 @@ class PublicKeyAuthenticationProvider extends BBAuthenticationProvider
         $authenticatedToken
             ->setUser($user)
             ->setNonce($token->getNonce())
-            ->setCreated(new \DateTime())
-            ->setLifetime($this->lifetime)
-        ;
+            ->setCreated(new DateTime())
+            ->setLifetime($this->lifetime);
 
         $this->writeNonceValue($authenticatedToken);
 
@@ -108,10 +116,12 @@ class PublicKeyAuthenticationProvider extends BBAuthenticationProvider
 
     /**
      * Add API user role to authenticated token
+     *
      * @param ApiUserInterface $user
+     *
      * @return array
      */
-    private function getRoles(ApiUserInterface $user)
+    private function getRoles(ApiUserInterface $user): array
     {
         $roles = $user->getRoles();
         if ($user->getApiKeyEnabled()) {
@@ -124,16 +134,18 @@ class PublicKeyAuthenticationProvider extends BBAuthenticationProvider
     /**
      * {@inheritdoc}
      */
-    public function supports(TokenInterface $token)
+    public function supports(TokenInterface $token): bool
     {
         return $token instanceof PublicKeyToken;
     }
 
     /**
-     * Throw a SecurityException with Invalid authentication informations and 401 as status code.
+     * Throw a SecurityException with Invalid authentication information and 401 as status code.
+     *
+     * @throws \BackBee\Security\Exception\SecurityException
      */
-    private function onInvalidAuthentication()
+    private function onInvalidAuthentication(): void
     {
-        throw new SecurityException('Invalid authentication informations', SecurityException::INVALID_CREDENTIALS);
+        throw new SecurityException('Invalid authentication information', SecurityException::INVALID_CREDENTIALS);
     }
 }

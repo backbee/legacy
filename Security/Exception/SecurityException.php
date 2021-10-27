@@ -48,47 +48,47 @@ class SecurityException extends BBException
      *
      * @var int
      */
-    const UNSUPPORTED_TOKEN = 9001;
+    public const UNSUPPORTED_TOKEN = 9001;
 
     /**
      * The provided username does not match a UserInterface instance.
      *
      * @var int
      */
-    const UNKNOWN_USER = 9002;
+    public const UNKNOWN_USER = 9002;
 
     /**
      * The provided credentials do not match.
      *
      * @var int
      */
-    const INVALID_CREDENTIALS = 9003;
+    public const INVALID_CREDENTIALS = 9003;
 
     /**
      * The provided key does not match the firewall key.
      *
      * @var int
      */
-    const INVALID_KEY = 9004;
+    public const INVALID_KEY = 9004;
 
     /**
      * Authentication expired.
      *
      * @var int
      */
-    const EXPIRED_AUTH = 9005;
+    public const EXPIRED_AUTH = 9005;
 
     /**
      * Token expired.
      *
      * @var int
      */
-    const EXPIRED_TOKEN = 9006;
+    public const EXPIRED_TOKEN = 9006;
 
     /**
      * User does not have enough privileges.
      *
      * @var int
      */
-    const FORBIDDEN_ACCESS = 9007;
+    public const FORBIDDEN_ACCESS = 9007;
 }

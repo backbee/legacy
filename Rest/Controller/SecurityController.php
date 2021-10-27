@@ -30,7 +30,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\GetResponseEvent;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
+use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Exception\DisabledException;
+use Symfony\Component\Security\Core\Exception\UsernameNotFoundException;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -39,7 +41,9 @@ use Symfony\Component\Validator\Constraints as Assert;
  * @category    BackBee
  *
  * @copyright   Lp digital system
+ *
  * @author      k.golovin
+ * @author      Djoudi Bensid <djoudi.bensid@lp-digital.fr>
  */
 class SecurityController extends AbstractRestController
 {
@@ -55,30 +59,39 @@ class SecurityController extends AbstractRestController
         $token->setCreated($created);
         $token->setNonce(md5(uniqid('', true)));
 
-        if ($factory = $this->getApplication()->getSecurityContext()->getEncoderFactory()) {
-            $encodedPassword = $factory
-                ->getEncoder(User::class)
-                ->encodePassword($request->request->get('password'), '');
-        }
+        $securityContext = $this->getApplication()->getSecurityContext();
+
+        $encodedPassword = $securityContext->getEncoderFactory()->getEncoder(User::class)->encodePassword(
+            $request->request->get('password'),
+            ''
+        );
 
         $token->setDigest(md5($token->getNonce() . $created . $encodedPassword));
 
-        $tokenAuthenticated = $this
-            ->getApplication()
-            ->getSecurityContext()
-            ->getAuthenticationManager()
-            ->authenticate($token);
+        try {
+            $tokenAuthenticated = $securityContext->getAuthenticationManager()->authenticate($token);
+        } catch (UsernameNotFoundException | BadCredentialsException $exception) {
+            return new JsonResponse(
+                [
+                    'message' => $exception->getMessage(),
+                ],
+                Response::HTTP_UNAUTHORIZED,
+                [
+                    'code' => $exception->getCode(),
+                ]
+            );
+        }
 
         if (!$tokenAuthenticated->getUser()->getApiKeyEnabled()) {
             throw new DisabledException('API access forbidden');
         }
 
-        $this->getApplication()->getSecurityContext()->setToken($tokenAuthenticated);
+        $securityContext->setToken($tokenAuthenticated);
 
-        return $this->createJsonResponse(null, 201, array(
+        return $this->createJsonResponse(null, 201, [
             'X-API-KEY' => $tokenAuthenticated->getUser()->getApiKeyPublic(),
             'X-API-SIGNATURE' => $tokenAuthenticated->getNonce(),
-        ));
+        ]);
     }
 
     /**
@@ -95,6 +108,7 @@ class SecurityController extends AbstractRestController
             $request,
             HttpKernelInterface::MASTER_REQUEST
         );
+
         $this->getApplication()->getEventDispatcher()->dispatch('frontcontroller.request.logout', $event);
 
         return new Response('', 204);

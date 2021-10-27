@@ -31,6 +31,7 @@ use BackBee\Security\Logout\BBLogoutHandler;
 use BackBee\Security\Logout\BBLogoutSuccessHandler;
 use Symfony\Component\Security\Core\Authentication\Provider\AuthenticationProviderInterface;
 use Symfony\Component\Security\Http\HttpUtils;
+use function array_key_exists;
 
 /**
  * Class RestfulContext
@@ -48,7 +49,7 @@ class RestfulContext extends AbstractContext implements ContextInterface
      */
     public function loadListeners($config): array
     {
-        $listeners = array();
+        $listeners = [];
 
         if (array_key_exists('restful', $config)) {
             $config = array_merge(
@@ -127,7 +128,7 @@ class RestfulContext extends AbstractContext implements ContextInterface
         if (null === $this->_context->getLogoutListener()) {
             $httpUtils = new HttpUtils();
             $this->_context->setLogoutListener(
-                new LogoutListener($this->_context, $httpUtils, new BBLogoutSuccessHandler($httpUtils))
+                new LogoutListener($this->_context, $httpUtils, new BBLogoutSuccessHandler())
             );
         }
 

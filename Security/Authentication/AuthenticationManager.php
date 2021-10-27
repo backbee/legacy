@@ -21,6 +21,7 @@
 
 namespace BackBee\Security\Authentication;
 
+use BackBee\Security\Exception\SecurityException;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
 use Symfony\Component\Security\Core\Authentication\AuthenticationManagerInterface;
 use Symfony\Component\Security\Core\Authentication\Provider\AuthenticationProviderInterface;
@@ -30,29 +31,46 @@ use Symfony\Component\Security\Core\Event\AuthenticationEvent;
 use Symfony\Component\Security\Core\Event\AuthenticationFailureEvent;
 use Symfony\Component\Security\Core\Exception\AccountStatusException;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Security\Core\Exception\BadCredentialsException;
 use Symfony\Component\Security\Core\Exception\ProviderNotFoundException;
-
-use BackBee\Security\Exception\SecurityException;
+use Symfony\Component\Security\Core\Exception\UsernameNotFoundException;
+use function get_class;
 
 /**
- * @category    BackBee
+ * Authentication manager.
  *
- * @copyright   Lp digital system
- * @author      c.rouillon <charles.rouillon@lp-digital.fr>
+ * @category  BackBee
+ *
+ * @copyright Lp digital system
+ *
+ * @author    c.rouillon <charles.rouillon@lp-digital.fr>
+ * @author    Djoudi Bensid <djoudi.bensid@lp-digital.fr>
  */
 class AuthenticationManager implements AuthenticationManagerInterface
 {
+    /**
+     * @var array
+     */
     private $_providers;
+
+    /**
+     * @var bool
+     */
     private $_eraseCredentials;
+
+    /**
+     * @var EventDispatcherInterface
+     */
     private $_eventDispatcher;
 
     /**
      * Constructor.
      *
-     * @param AuthenticationProviderInterface[] $providers        An array of AuthenticationProviderInterface instances
-     * @param Boolean                           $eraseCredentials Whether to erase credentials after authentication or not
+     * @param array $providers        An array of AuthenticationProviderInterface instances
+     * @param null  $dispatcher
+     * @param bool  $eraseCredentials Whether to erase credentials after authentication or not
      */
-    public function __construct(array $providers, $dispatcher = null, $eraseCredentials = true)
+    public function __construct(array $providers, $dispatcher = null, bool $eraseCredentials = true)
     {
         $this->addProviders($providers);
 
@@ -60,24 +78,45 @@ class AuthenticationManager implements AuthenticationManagerInterface
             $this->setEventDispatcher($dispatcher);
         }
 
-        $this->_eraseCredentials = (Boolean) $eraseCredentials;
+        $this->_eraseCredentials = $eraseCredentials;
     }
 
-    public function setEventDispatcher(EventDispatcherInterface $dispatcher)
+    /**
+     * Set event dispatcher.
+     *
+     * @param \Symfony\Component\EventDispatcher\EventDispatcherInterface $dispatcher
+     *
+     * @return $this
+     */
+    public function setEventDispatcher(EventDispatcherInterface $dispatcher): AuthenticationManager
     {
         $this->_eventDispatcher = $dispatcher;
 
         return $this;
     }
 
-    public function addProvider(AuthenticationProviderInterface $provider)
+    /**
+     * Add provider.
+     *
+     * @param \Symfony\Component\Security\Core\Authentication\Provider\AuthenticationProviderInterface $provider
+     *
+     * @return $this
+     */
+    public function addProvider(AuthenticationProviderInterface $provider): AuthenticationManager
     {
         $this->_providers[] = $provider;
 
         return $this;
     }
 
-    public function addProviders(array $providers)
+    /**
+     * Add providers.
+     *
+     * @param array $providers
+     *
+     * @return $this
+     */
+    public function addProviders(array $providers): AuthenticationManager
     {
         foreach ($providers as $provider) {
             $this->addProvider($provider);
@@ -87,9 +126,14 @@ class AuthenticationManager implements AuthenticationManagerInterface
     }
 
     /**
-     * {@inheritdoc}
+     * Authenticate.
+     *
+     * @param \Symfony\Component\Security\Core\Authentication\Token\TokenInterface $token
+     *
+     * @return \Symfony\Component\Security\Core\Authentication\Token\TokenInterface
+     * @throws \BackBee\Security\Exception\SecurityException
      */
-    public function authenticate(TokenInterface $token)
+    public function authenticate(TokenInterface $token): TokenInterface
     {
         $lastException = null;
         $result = null;
@@ -105,11 +149,9 @@ class AuthenticationManager implements AuthenticationManagerInterface
                 if (null !== $result) {
                     break;
                 }
-            } catch (AccountStatusException $e) {
+            } catch (AccountStatusException | BadCredentialsException | UsernameNotFoundException $e) {
                 throw $e;
-            } catch (AuthenticationException $e) {
-                $lastException = $e;
-            } catch (SecurityException $e) {
+            } catch (AuthenticationException | SecurityException $e) {
                 $lastException = $e;
             }
         }
@@ -130,10 +172,9 @@ class AuthenticationManager implements AuthenticationManagerInterface
         }
 
         if (null === $lastException) {
-            $lastException = new ProviderNotFoundException(sprintf(
-                'No Authentication Provider found for token of class "%s".',
-                get_class($token)
-            ));
+            $lastException = new ProviderNotFoundException(
+                sprintf('No Authentication Provider found for token of class "%s".', get_class($token))
+            );
         }
 
         if (null !== $this->_eventDispatcher) {
