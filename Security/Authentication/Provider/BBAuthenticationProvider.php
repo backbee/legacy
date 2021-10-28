@@ -31,10 +31,13 @@ use RuntimeException;
 use Symfony\Component\Security\Core\Authentication\Provider\AuthenticationProviderInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Encoder\EncoderFactoryInterface;
+use Symfony\Component\Security\Core\Encoder\MessageDigestPasswordEncoder;
 use Symfony\Component\Security\Core\Encoder\PlaintextPasswordEncoder;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
+use Symfony\Component\Security\Core\Exception\CredentialsExpiredException;
 use Symfony\Component\Security\Core\Exception\UsernameNotFoundException;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
+use function get_class;
 
 /**
  * Retrieves BBUser for BBUserToken.
@@ -84,10 +87,10 @@ class BBAuthenticationProvider implements AuthenticationProviderInterface
     /**
      * Class constructor.
      *
-     * @param \Symfony\Component\Security\Core\User\UserProviderInterface $userProvider
-     * @param string $nonceDir
-     * @param int $lifetime
-     * @param null $registryRepository
+     * @param \Symfony\Component\Security\Core\User\UserProviderInterface           $userProvider
+     * @param string                                                                $nonceDir
+     * @param int                                                                   $lifetime
+     * @param null                                                                  $registryRepository
      * @param null|\Symfony\Component\Security\Core\Encoder\EncoderFactoryInterface $encoderFactory
      */
     public function __construct(
@@ -142,6 +145,9 @@ class BBAuthenticationProvider implements AuthenticationProviderInterface
 
                     if ($encoder instanceof PlaintextPasswordEncoder) {
                         $secret = md5($secret);
+                    } elseif ($encoder instanceof MessageDigestPasswordEncoder) {
+                        // $secret is already md5 encoded
+                        // NB: only md5 algo without salt is currently supported due to frontend dependency
                     } else {
                         // currently, there is a dependency on md5 in frontend so all other encoders can't be supported
                         throw new RuntimeException('Encoder is not supported: ' . get_class($encoder));
@@ -203,7 +209,7 @@ class BBAuthenticationProvider implements AuthenticationProviderInterface
      * Checks for a valid nonce file according to the WSE.
      *
      * @param \BackBee\Security\Token\BBUserToken $token
-     * @param string                              $secret The secret (ie password) to be check
+     * @param string                              $secret The secret (ie password) to be checked
      *
      * @return boolean
      *
@@ -227,8 +233,12 @@ class BBAuthenticationProvider implements AuthenticationProviderInterface
         }
 
         $value = $this->readNonceValue($nonce);
+
         if (null !== $value && $value[0] + $this->lifetime < time()) {
-            throw new SecurityException('Prior authentication expired', SecurityException::EXPIRED_AUTH);
+            throw new CredentialsExpiredException(
+                'Credentials have expired.',
+                SecurityException::EXPIRED_AUTH
+            );
         }
 
         return true;

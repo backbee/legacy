@@ -21,8 +21,8 @@
 
 namespace BackBee\Security\Token;
 
-use Symfony\Component\Security\Core\User\UserInterface;
 use BackBee\Security\User;
+use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
  * @category    BackBee
@@ -63,16 +63,15 @@ class PublicKeyToken extends BBUserToken
     {
         return ($this->getUser() instanceof UserInterface)
             ? 0 < count($this->getUser()->getRoles())
-            : false
-        ;
+            : false;
     }
 
     /**
      * @codeCoverageIgnore
      *
-     * @return type
+     * @return string
      */
-    public function getCredentials()
+    public function getCredentials(): string
     {
         return '';
     }
@@ -99,7 +98,7 @@ class PublicKeyToken extends BBUserToken
         } elseif ($username instanceof UserInterface) {
             $username = $this->getUser()->getUsername();
         } else {
-            $username = (string) $this->getUser();
+            $username = (string)$this->getUser();
         }
 
         return $username;

@@ -50,7 +50,7 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 class ClassContentController extends AbstractRestController
 {
     /**
-     * @var BackBee\ClassContent\ClassContentManager
+     * @var \BackBee\ClassContent\ClassContentManager
      */
     private $manager;
 
@@ -107,7 +107,7 @@ class ClassContentController extends AbstractRestController
     /**
      * Returns collection of classcontent associated to category and according to provided criterias.
      *
-     * @return Symfony\Component\HttpFoundation\Response
+     * @return \Symfony\Component\HttpFoundation\Response
      *
      * @Rest\Pagination(default_count=25, max_count=100)
      * @Rest\Security("is_fully_authenticated() & has_role('ROLE_API_USER')")
@@ -142,7 +142,7 @@ class ClassContentController extends AbstractRestController
      *
      * @param string $type
      *
-     * @return Symfony\Component\HttpFoundation\Response
+     * @return \Symfony\Component\HttpFoundation\Response
      *
      * @Rest\Pagination(default_count=25, max_count=100)
      * @Rest\Security("is_fully_authenticated() & has_role('ROLE_API_USER')")
@@ -164,11 +164,15 @@ class ClassContentController extends AbstractRestController
     /**
      * Get classcontent.
      *
-     * @param string $type type of the class content (ex: Element/text)
-     * @param string $uid  identifier of the class content
+     * @param string                                    $type type of the class content (ex: Element/text)
+     * @param string                                    $uid  identifier of the class content
+     * @param \Symfony\Component\HttpFoundation\Request $request
      *
-     * @return Symfony\Component\HttpFoundation\Response
+     * @return \Symfony\Component\HttpFoundation\Response
      *
+     * @throws \Doctrine\ORM\ORMException
+     * @throws \Doctrine\ORM\OptimisticLockException
+     * @throws \Doctrine\ORM\TransactionRequiredException
      * @Rest\QueryParam(name="mode", description="The render mode to use")
      * @Rest\QueryParam(name="page_uid", description="The page to set to application's renderer before rendering")
      *

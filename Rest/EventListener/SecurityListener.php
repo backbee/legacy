@@ -21,6 +21,7 @@
 
 namespace BackBee\Rest\EventListener;
 
+use BackBee\Rest\Mapping\ActionMetadata;
 use BackBee\Security\Authorization\ExpressionLanguage;
 use BackBee\Security\Token\AnonymousToken;
 use Metadata\MetadataFactoryInterface;
@@ -28,10 +29,10 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Event\FilterControllerEvent;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\Security\Core\Authentication\AuthenticationTrustResolverInterface;
-use Symfony\Component\Security\Core\Exception\AuthenticationCredentialsNotFoundException;
 use Symfony\Component\Security\Core\Role\Role;
 use Symfony\Component\Security\Core\Role\RoleHierarchyInterface;
 use Symfony\Component\Security\Core\SecurityContextInterface;
+use function get_class;
 
 /**
  * SecurityListener handles security restrictions on controllers.
@@ -49,20 +50,38 @@ class SecurityListener
     private $roleHierarchy;
     private $metadataFactory;
 
-    public function __construct(SecurityContextInterface $securityContext, ExpressionLanguage $language, AuthenticationTrustResolverInterface $trustResolver, RoleHierarchyInterface $roleHierarchy)
-    {
+    /**
+     * Constructor.
+     *
+     * @param \Symfony\Component\Security\Core\SecurityContextInterface                            $securityContext
+     * @param \BackBee\Security\Authorization\ExpressionLanguage                                   $language
+     * @param \Symfony\Component\Security\Core\Authentication\AuthenticationTrustResolverInterface $trustResolver
+     * @param \Symfony\Component\Security\Core\Role\RoleHierarchyInterface                         $roleHierarchy
+     */
+    public function __construct(
+        SecurityContextInterface $securityContext,
+        ExpressionLanguage $language,
+        AuthenticationTrustResolverInterface $trustResolver,
+        RoleHierarchyInterface $roleHierarchy
+    ) {
         $this->securityContext = $securityContext;
         $this->language = $language;
         $this->trustResolver = $trustResolver;
         $this->roleHierarchy = $roleHierarchy;
     }
 
-    public function setMetadataFactory(MetadataFactoryInterface $factory)
+    /**
+     * @param \Metadata\MetadataFactoryInterface $factory
+     */
+    public function setMetadataFactory(MetadataFactoryInterface $factory): void
     {
         $this->metadataFactory = $factory;
     }
 
-    public function onKernelController(FilterControllerEvent $event)
+    /**
+     * @param \Symfony\Component\HttpKernel\Event\FilterControllerEvent $event
+     */
+    public function onKernelController(FilterControllerEvent $event): void
     {
         $request = $event->getRequest();
         $controller = $event->getController();
@@ -73,16 +92,24 @@ class SecurityListener
 
         foreach ($metadata->security as $annotation) {
             if (!$this->language->evaluate($annotation->expression, $this->getVariables($request))) {
-                throw new AccessDeniedHttpException(sprintf(
-                    'Expression "%s" denied access.',
-                    $annotation->expression
-                ));
+                throw new AccessDeniedHttpException(
+                    sprintf(
+                        'Expression "%s" denied access.',
+                        $annotation->expression
+                    )
+                );
             }
         }
     }
 
-    // code should be sync with Symfony\Component\Security\Core\Authorization\Voter\ExpressionVoter
-    private function getVariables(Request $request)
+    /**
+     * code should be sync with Symfony\Component\Security\Core\Authorization\Voter\ExpressionVoter
+     *
+     * @param \Symfony\Component\HttpFoundation\Request $request
+     *
+     * @return array
+     */
+    private function getVariables(Request $request): array
     {
         $token = $this->securityContext->getToken();
         if (!$token) {
@@ -96,14 +123,14 @@ class SecurityListener
         }
 
         $variables = [
-            'token'            => $token,
-            'user'             => $token->getUser(),
-            'object'           => $request,
-            'request'          => $request,
-            'roles'            => array_map(function (Role $role) {
+            'token' => $token,
+            'user' => $token->getUser(),
+            'object' => $request,
+            'request' => $request,
+            'roles' => array_map(static function (Role $role) {
                 return $role->getRole();
             }, $roles),
-            'trust_resolver'   => $this->trustResolver,
+            'trust_resolver' => $this->trustResolver,
             'security_context' => $this->securityContext,
         ];
 
@@ -116,7 +143,7 @@ class SecurityListener
      *
      * @return \BackBee\Rest\Mapping\ActionMetadata
      */
-    protected function getControllerActionMetadata($controller)
+    protected function getControllerActionMetadata($controller): ?ActionMetadata
     {
         $controllerClass = get_class($controller[0]);
 
@@ -124,11 +151,6 @@ class SecurityListener
 
         $controllerMetadata = $metadata->getOutsideClassMetadata();
 
-        $action_metadatas = null;
-        if (array_key_exists($controller[1], $controllerMetadata->methodMetadata)) {
-            $action_metadatas = $controllerMetadata->methodMetadata[$controller[1]];
-        }
-
-        return $action_metadatas;
+        return $controllerMetadata->methodMetadata[$controller[1]] ?? null;
     }
 }

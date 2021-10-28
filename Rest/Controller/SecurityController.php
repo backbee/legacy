@@ -31,6 +31,7 @@ use Symfony\Component\HttpKernel\Event\GetResponseEvent;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 use Symfony\Component\Security\Core\Exception\BadCredentialsException;
+use Symfony\Component\Security\Core\Exception\CredentialsExpiredException;
 use Symfony\Component\Security\Core\Exception\DisabledException;
 use Symfony\Component\Security\Core\Exception\UsernameNotFoundException;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -70,7 +71,7 @@ class SecurityController extends AbstractRestController
 
         try {
             $tokenAuthenticated = $securityContext->getAuthenticationManager()->authenticate($token);
-        } catch (UsernameNotFoundException | BadCredentialsException $exception) {
+        } catch (UsernameNotFoundException | BadCredentialsException | CredentialsExpiredException $exception) {
             return new JsonResponse(
                 [
                     'message' => $exception->getMessage(),

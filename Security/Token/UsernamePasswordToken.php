@@ -60,9 +60,9 @@ class UsernamePasswordToken extends AbstractToken
     /**
      * @codeCoverageIgnore
      *
-     * @return type
+     * @return string
      */
-    public function getCredentials()
+    public function getCredentials(): string
     {
         return $this->_credentials;
     }

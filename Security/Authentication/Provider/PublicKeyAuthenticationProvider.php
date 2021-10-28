@@ -29,6 +29,8 @@ use BackBee\Security\Token\PublicKeyToken;
 use DateTime;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Encoder\EncoderFactoryInterface;
+use Symfony\Component\Security\Core\Exception\AccountExpiredException;
+use Symfony\Component\Security\Core\Exception\CredentialsExpiredException;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 
 /**
@@ -99,7 +101,7 @@ class PublicKeyAuthenticationProvider extends BBAuthenticationProvider
 
         if (time() > $nonce[0] + $this->lifetime) {
             $this->removeNonce($token->getNonce());
-            throw new SecurityException('Prior authentication expired', SecurityException::EXPIRED_AUTH);
+            throw new CredentialsExpiredException('Credentials have expired.', SecurityException::EXPIRED_AUTH);
         }
 
         $authenticatedToken = new PublicKeyToken($this->getRoles($user));

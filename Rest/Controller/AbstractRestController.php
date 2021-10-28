@@ -225,14 +225,15 @@ abstract class AbstractRestController extends Controller implements RestControll
      *
      * @param string $attributes
      * @param mixed  $object
+     * @param string $message
      *
      * @return boolean
      */
-    protected function granted($attributes, $object = null, $message = 'Permission denied')
+    protected function granted($attributes, $object = null, $message = 'Permission denied'): bool
     {
         $security_context = $this->getApplication()->getSecurityContext();
 
-        if (null !== $security_context->getACLProvider() && false === parent::isGranted($attributes, $object)) {
+        if (null !== $security_context->getACLProvider() && false === $this->isGranted($attributes, $object)) {
             throw new InsufficientAuthenticationException($message);
         }
 

@@ -22,6 +22,7 @@
 namespace BackBee\Security\Token;
 
 use Symfony\Component\Security\Core\Authentication\Token\AnonymousToken as sfAnonymousToken;
+use Symfony\Component\Security\Core\Role\RoleInterface;
 
 /**
  * @category    BackBee

@@ -21,6 +21,11 @@
 
 namespace BackBee\Rest\EventListener;
 
+use BackBee\Controller\Exception\FrontControllerException;
+use BackBee\Event\Listener\AbstractPathEnabledListener;
+use BackBee\Rest\Exception\ValidationException;
+use BackBee\Security\Exception\SecurityException;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\GetResponseForExceptionEvent;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -29,10 +34,7 @@ use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\Exception\AccountStatusException;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 use Symfony\Component\Security\Core\Exception\InsufficientAuthenticationException;
-use BackBee\Event\Listener\AbstractPathEnabledListener;
-use BackBee\Controller\Exception\FrontControllerException;
-use BackBee\Security\Exception\SecurityException;
-use Symfony\Component\HttpKernel\Exception\HttpException;
+use function get_class;
 
 /**
  * Body listener/encoder.
@@ -49,12 +51,22 @@ class ExceptionListener extends AbstractPathEnabledListener
      */
     private $mapping;
 
-    public function setMapping(array $mapping)
+    /**
+     * Set mapping.
+     *
+     * @param array $mapping
+     */
+    public function setMapping(array $mapping): void
     {
         $this->mapping = $mapping;
     }
 
-    public function onKernelException(GetResponseForExceptionEvent $event)
+    /**
+     * On kernel exception.
+     *
+     * @param \Symfony\Component\HttpKernel\Event\GetResponseForExceptionEvent $event
+     */
+    public function onKernelException(GetResponseForExceptionEvent $event): void
     {
         if (!$this->isEnabled($event->getRequest())) {
             return;
@@ -64,8 +76,8 @@ class ExceptionListener extends AbstractPathEnabledListener
         $exceptionClass = get_class($exception);
 
         if (isset($this->mapping[$exceptionClass])) {
-            $code = isset($this->mapping[$exceptionClass]['code']) ? $this->mapping[$exceptionClass]['code'] : 500;
-            $message = isset($this->mapping[$exceptionClass]['message']) ? $this->mapping[$exceptionClass]['message'] : $exception->getMessage();
+            $code = $this->mapping[$exceptionClass]['code'] ?? 500;
+            $message = $this->mapping[$exceptionClass]['message'] ?? $exception->getMessage();
 
             if (!$event->getResponse()) {
                 $event->setResponse(new Response());
@@ -81,10 +93,10 @@ class ExceptionListener extends AbstractPathEnabledListener
             $event->getResponse()->setStatusCode($exception->getStatusCode(), $exception->getMessage());
             $event->getResponse()->headers->add(array('Content-Type' => 'application/json'));
 
-            if ($exception instanceof \BackBee\Rest\Exception\ValidationException) {
-                $event->getResponse()->setContent(json_encode(array('errors' => $exception->getErrorsArray())));
-            }else{
-                $event->getResponse()->setContent(json_encode(array('exception' => $exception->getMessage())));
+            if ($exception instanceof ValidationException) {
+                $event->getResponse()->setContent(json_encode(['errors' => $exception->getErrorsArray()]));
+            } else {
+                $event->getResponse()->setContent(json_encode(['exception' => $exception->getMessage()]));
             }
         } elseif ($exception instanceof FrontControllerException) {
             if (!$event->getResponse()) {
@@ -93,8 +105,8 @@ class ExceptionListener extends AbstractPathEnabledListener
             // keep the HTTP status code
             $event->getResponse()->setStatusCode($exception->getStatusCode());
         } elseif ($exception instanceof AccountStatusException ||
-                  $exception instanceof InsufficientAuthenticationException ||
-                  $exception instanceof BadRequestHttpException) {
+            $exception instanceof InsufficientAuthenticationException ||
+            $exception instanceof BadRequestHttpException) {
             // Forbidden access
             $this->setNewResponse($event, 403, $exception->getMessage());
         } elseif ($exception instanceof AuthenticationException || $exception instanceof AccessDeniedException) {
@@ -103,8 +115,6 @@ class ExceptionListener extends AbstractPathEnabledListener
         } elseif ($exception instanceof SecurityException) {
             $event->setResponse(new Response());
 
-            $statusCode = 403;
-
             switch ($exception->getCode()) {
                 case SecurityException::UNKNOWN_USER:
                 case SecurityException::INVALID_CREDENTIALS:
@@ -112,15 +122,14 @@ class ExceptionListener extends AbstractPathEnabledListener
                 case SecurityException::EXPIRED_TOKEN:
                     $statusCode = 401;
                     break;
-
                 default:
                     $statusCode = 403;
             }
 
             $this->setNewResponse($event, $statusCode, $exception->getMessage());
-        } elseif ($exception instanceof \RuntimeException) {
+        } elseif ($exception instanceof RuntimeException) {
             $this->setNewResponse($event, 500, $exception->getMessage());
-            $event->getResponse()->setContent(json_encode(array('internal_error' => $exception->getMessage())));
+            $event->getResponse()->setContent(json_encode(['internal_error' => $exception->getMessage()]));
             $event->getResponse()->headers->add(['Content-Type', 'application/json']);
         } else {
             $this->setNewResponse($event, 500, $exception->getMessage());
@@ -129,11 +138,12 @@ class ExceptionListener extends AbstractPathEnabledListener
 
     /**
      * Sets a new response to $event
-     * @param GetResponseForExceptionEvent $event   The event
-     * @param int $statusCode                       The status code of the new response
-     * @param string $message                       Optional, the message of the new response
+     *
+     * @param GetResponseForExceptionEvent $event      The event
+     * @param int                          $statusCode The status code of the new response
+     * @param string                       $message    Optional, the message of the new response
      */
-    private function setNewResponse(GetResponseForExceptionEvent $event, $statusCode, $message = '')
+    private function setNewResponse(GetResponseForExceptionEvent $event, int $statusCode, string $message = ''): void
     {
         $event->setResponse(new Response());
         $event->getResponse()->setStatusCode($statusCode, $message);
