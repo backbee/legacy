@@ -135,7 +135,7 @@ class dateHelper extends AbstractHelper
 
                 break;
             default:
-            $this->date = null;
+                $this->date = null;
                 break;
         }
     }
@@ -166,30 +166,76 @@ class dateHelper extends AbstractHelper
         return $this->getDate($format, $timezone, $culture);
     }
 
+    /**
+     * Get date.
+     *
+     * @param $format
+     * @param $timezone
+     * @param $culture
+     *
+     * @return bool|string
+     * @throws \DateInvalidTimeZoneException
+     */
     public function getDate($format = null, $timezone = null, $culture = null)
     {
         if (null === $this->date) {
             return '';
         }
+
+        // Timezone
         if (null !== $this->timezone) {
             $this->date->setTimezone(new \DateTimeZone($this->timezone));
         }
         if (null !== $timezone) {
-            $this->date->setTimezone($timezone);
+            $this->date->setTimezone(new \DateTimeZone($timezone));
         }
 
-        $format = (null !== $format) ? $format : $this->format;
-        if (strpos($format, "%") === false) {
-            return $this->date->format($format);
-        } else {
-            $matches = array();
-            if (preg_match_all('/%[a-z]/i', $format, $matches)) {
-                foreach ($matches[0] as $match) {
-                    $format = str_replace($match, strftime($match, $this->date->format("U")), $format);
-                }
-            }
+        $format  = (null !== $format) ? $format : $this->format;
+        $culture = $culture ?: ($this->culture ?: 'fr_FR');
 
-            return $format;
+        if (strpos($format, '%') !== false) {
+            $intlFormat = $this->convertStrftimeToIntl($format);
+
+            $formatter = new \IntlDateFormatter(
+                $culture,
+                \IntlDateFormatter::FULL,
+                \IntlDateFormatter::FULL,
+                $this->date->getTimezone()->getName(),
+                \IntlDateFormatter::GREGORIAN,
+                $intlFormat
+            );
+
+            return $formatter->format($this->date);
         }
+
+        return $this->date->format($format);
+    }
+
+    /**
+     * Convert to intl.
+     *
+     * @param $format
+     *
+     * @return string
+     */
+    private function convertStrftimeToIntl($format)
+    {
+        $map = array(
+            '%Y' => 'yyyy',
+            '%y' => 'yy',
+            '%m' => 'MM',
+            '%d' => 'dd',
+            '%e' => 'd',
+            '%H' => 'HH',
+            '%I' => 'hh',
+            '%M' => 'mm',
+            '%S' => 'ss',
+            '%B' => 'MMMM',
+            '%b' => 'MMM',
+            '%A' => 'EEEE',
+            '%a' => 'EEE',
+        );
+
+        return strtr($format, $map);
     }
 }
